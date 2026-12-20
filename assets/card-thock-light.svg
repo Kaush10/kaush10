@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 436 146" width="436" height="146" fill="none" role="img" aria-label="thock&amp;co.">
   <rect x="0.75" y="0.75" width="434.5" height="144.5" rx="14" fill="#F7F7F4" stroke="#D5D4CC" stroke-width="1.5"/>
-  <text x="24" y="34" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" letter-spacing="1.8" fill="#7B7B74">03</text>
+  <text x="24" y="34" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" letter-spacing="1.8" fill="#6C6C65">03</text>
   <text x="24" y="64" font-family="Georgia, 'Times New Roman', serif" font-size="25" font-weight="400" letter-spacing="-0.5" fill="#141413">thock&amp;co.</text>
   <text x="24" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#4E4E4A">Custom mechanical keyboard</text>
   <text x="24" y="106" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#4E4E4A">builds, photos &amp; sound notes.</text>
   
       <rect x="314" y="28" width="96" height="44" rx="8" fill="#EAE9E3" stroke="#D5D4CC" stroke-width="1"/>
-      <rect x="322" y="36" width="14" height="11" rx="2.5" fill="#F7F7F4" stroke="#D5D4CC"/>
-      <rect x="339" y="36" width="14" height="11" rx="2.5" fill="#F7F7F4" stroke="#D5D4CC"/>
-      <rect x="356" y="36" width="14" height="11" rx="2.5" fill="#F7F7F4" stroke="#D5D4CC"/>
-      <rect x="373" y="36" width="14" height="11" rx="2.5" fill="#F7F7F4" stroke="#D5D4CC"/>
+      <rect x="322" y="36" width="14" height="11" rx="2.5" fill="#F7F7F4" stroke="#83837C"/>
+      <rect x="339" y="36" width="14" height="11" rx="2.5" fill="#F7F7F4" stroke="#83837C"/>
+      <rect x="356" y="36" width="14" height="11" rx="2.5" fill="#F7F7F4" stroke="#83837C"/>
+      <rect x="373" y="36" width="14" height="11" rx="2.5" fill="#F7F7F4" stroke="#83837C"/>
       <rect x="390" y="36" width="12" height="11" rx="2.5" fill="#141413"/>
-      <rect x="322" y="51" width="20" height="11" rx="2.5" fill="#F7F7F4" stroke="#D5D4CC"/>
-      <rect x="345" y="51" width="38" height="11" rx="2.5" fill="#F7F7F4" stroke="#D5D4CC"/>
-      <rect x="386" y="51" width="16" height="11" rx="2.5" fill="#F7F7F4" stroke="#D5D4CC"/>
+      <rect x="322" y="51" width="20" height="11" rx="2.5" fill="#F7F7F4" stroke="#83837C"/>
+      <rect x="345" y="51" width="38" height="11" rx="2.5" fill="#F7F7F4" stroke="#83837C"/>
+      <rect x="386" y="51" width="16" height="11" rx="2.5" fill="#F7F7F4" stroke="#83837C"/>
     
   <line x1="24" y1="119" x2="412" y2="119" stroke="#E3E2DA" stroke-width="1"/>
-  <text x="24" y="135" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" letter-spacing="1.2" fill="#7B7B74">REACT · VITE · TAILWIND</text>
-  <text x="412" y="135" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#7B7B74">↗</text>
+  <text x="24" y="135" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" letter-spacing="1.2" fill="#6C6C65">REACT · VITE · TAILWIND</text>
+  <text x="412" y="135" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#6C6C65">↗</text>
 </svg>

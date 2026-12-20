@@ -22,8 +22,8 @@
 
   <line x1="14" y1="50" x2="946" y2="50" stroke="#22262E" stroke-width="1"/>
   <circle cx="38" cy="32" r="4" fill="#4AE07A"/>
-  <text x="52" y="36" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" letter-spacing="2.2" fill="#6D717A">KAUSH RAJESH // CHAMPAIGN, IL</text>
-  <text x="922" y="36" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" letter-spacing="1.8" fill="#6D717A">40.11°N  88.24°W</text>
+  <text x="52" y="36" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" letter-spacing="2.2" fill="#858A94">KAUSH RAJESH // CHAMPAIGN, IL</text>
+  <text x="922" y="36" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" letter-spacing="1.8" fill="#858A94">40.11°N  88.24°W</text>
 
   <g stroke="#6D717A" stroke-opacity="0.45" stroke-width="1">
     <path d="M28 66v8M24 70h8"/>
@@ -38,15 +38,15 @@
   <line x1="48" y1="224" x2="498" y2="224" stroke="#22262E" stroke-width="1"/>
 
   <g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5">
-    <text x="48" y="249" fill="#6D717A">01</text>
+    <text x="48" y="249" fill="#858A94">01</text>
     <text x="82" y="249" fill="#F2F1EC" font-weight="600">Vinskal</text>
     <text x="206" y="249" fill="#A3A5AB">fixing the job search</text>
 
-    <text x="48" y="275" fill="#6D717A">02</text>
+    <text x="48" y="275" fill="#858A94">02</text>
     <text x="82" y="275" fill="#F2F1EC" font-weight="600">Ridu Station</text>
     <text x="206" y="275" fill="#A3A5AB">local-first ZZZ iOS &amp; Watch app</text>
 
-    <text x="48" y="301" fill="#6D717A">03</text>
+    <text x="48" y="301" fill="#858A94">03</text>
     <text x="82" y="301" fill="#F2F1EC" font-weight="600">Hardware</text>
     <text x="206" y="301" fill="#A3A5AB">keyboards &amp; handheld dock app</text>
   </g>
@@ -81,12 +81,12 @@
     <circle cx="758" cy="206" r="3.5" fill="#111317" stroke="#F2F1EC" stroke-width="1.8"/>
     <circle cx="866" cy="144" r="3.5" fill="#4AE07A" stroke="#111317" stroke-width="1.5"/>
 
-    <text x="558" y="88" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10" letter-spacing="1.6" fill="#6D717A">HORIZON // OPTICS</text>
-    <text x="898" y="88" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10" letter-spacing="1.2" fill="#6D717A">UIUC · CS + COGSCI</text>
-    <text x="558" y="284" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10" letter-spacing="1.4" fill="#6D717A">00   01   02   03</text>
-    <text x="898" y="284" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10" letter-spacing="1.4" fill="#6D717A">KAUSHRAJESH.COM</text>
+    <text x="558" y="88" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10" letter-spacing="1.6" fill="#A3A5AB">HORIZON // OPTICS</text>
+    <text x="898" y="88" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10" letter-spacing="1.2" fill="#A3A5AB">UIUC · CS + COGSCI</text>
+    <text x="558" y="284" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10" letter-spacing="1.4" fill="#C2C5CC">00   01   02   03</text>
+    <text x="898" y="284" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10" letter-spacing="1.4" fill="#C2C5CC">KAUSHRAJESH.COM</text>
   </g>
   <rect x="540.75" y="64.75" width="374.5" height="234.5" rx="13.5" stroke="#272B33" stroke-width="1.5"/>
 
-  <text x="544" y="324" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" letter-spacing="1.5" fill="#6D717A">SWIFTUI · TYPESCRIPT · WEBGL · HARDWARE</text>
+  <text x="544" y="324" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" letter-spacing="1.5" fill="#858A94">SWIFTUI · TYPESCRIPT · WEBGL · HARDWARE</text>
 </svg>
