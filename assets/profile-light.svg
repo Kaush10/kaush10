@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" fill="none" role="img" aria-labelledby="title desc">
-  <title id="title">Kaush Rajesh — GitHub Profile</title>
-  <desc id="desc">Minimal editorial instrument banner for Kaush Rajesh: interfaces, native iOS apps, and hardware tools.</desc>
+  <title id="title">Kaush Rajesh, GitHub Profile</title>
+  <desc id="desc">Profile banner for Kaush Rajesh: interfaces, native apps, and desktop and hardware tools.</desc>
   <defs>
     <linearGradient id="stage-light" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#E6E5DE"/>
@@ -32,15 +32,15 @@
   </g>
 
   <text x="46" y="138" font-family="Georgia, 'Times New Roman', serif" font-size="56" font-weight="400" letter-spacing="-1.6" fill="#141413">hey, its kaush.</text>
-  <text x="48" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#4E4E4A">Designing and building interfaces, native iOS apps,</text>
-  <text x="48" y="195" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#4E4E4A">and tactile hardware tools.</text>
+  <text x="48" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#4E4E4A">designing and building interfaces, native apps,</text>
+  <text x="48" y="195" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#4E4E4A">and desktop &amp; hardware tools.</text>
 
   <line x1="48" y1="224" x2="498" y2="224" stroke="#DFDED6" stroke-width="1"/>
 
   <g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5">
     <text x="48" y="249" fill="#7B7B74">01</text>
     <text x="82" y="249" fill="#141413" font-weight="600">Vinskal</text>
-    <text x="206" y="249" fill="#4E4E4A">rebuilding the job search</text>
+    <text x="206" y="249" fill="#4E4E4A">fixing the job search</text>
 
     <text x="48" y="275" fill="#7B7B74">02</text>
     <text x="82" y="275" fill="#141413" font-weight="600">Ridu Station</text>
@@ -48,7 +48,7 @@
 
     <text x="48" y="301" fill="#7B7B74">03</text>
     <text x="82" y="301" fill="#141413" font-weight="600">Hardware</text>
-    <text x="206" y="301" fill="#4E4E4A">custom keyboards &amp; handheld docks</text>
+    <text x="206" y="301" fill="#4E4E4A">keyboards &amp; handheld dock app</text>
   </g>
 
   <g clip-path="url(#vp-light)">
