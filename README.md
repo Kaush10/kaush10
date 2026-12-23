@@ -22,22 +22,10 @@ im a senior studying brain & cognitive science with cs & informatics at uiuc, cu
 ### public repos
 
 <p align="center">
-<a href="https://github.com/Kaush10/ridu-station"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/card-ridu-dark.svg">
-  <img src="assets/card-ridu-light.svg" width="420" alt="Ridu Station: Local-first Zenless Zone Zero companion for iPhone and Apple Watch.">
-</picture></a>
-<a href="https://github.com/Kaush10/kaush10.github.io"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/card-site-dark.svg">
-  <img src="assets/card-site-light.svg" width="420" alt="kaushrajesh.com: Personal site with a WebGL horizon, 3D studio, project archive, and browser demos.">
-</picture></a>
-<a href="https://github.com/Kaush10/thock-co"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/card-thock-dark.svg">
-  <img src="assets/card-thock-light.svg" width="420" alt="thock&amp;co.: Custom mechanical keyboard builds, photos, and sound notes.">
-</picture></a>
-<a href="https://github.com/Kaush10/ThorDDD"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/card-thor-dark.svg">
-  <img src="assets/card-thor-light.svg" width="420" alt="ThorDDD: Standalone Windows desktop app for Ayn Thor dual-screen USB docking.">
-</picture></a>
+<a href="https://github.com/Kaush10/ridu-station"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-ridu-dark.svg"><img src="assets/card-ridu-light.svg" width="420" alt="Ridu Station: Local-first Zenless Zone Zero companion for iPhone and Apple Watch."></picture></a>
+<a href="https://github.com/Kaush10/kaush10.github.io"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-site-dark.svg"><img src="assets/card-site-light.svg" width="420" alt="kaushrajesh.com: Personal site with a WebGL horizon, 3D studio, project archive, and browser demos."></picture></a>
+<a href="https://github.com/Kaush10/thock-co"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-thock-dark.svg"><img src="assets/card-thock-light.svg" width="420" alt="thock&amp;co.: Custom mechanical keyboard builds, photos, and sound notes."></picture></a>
+<a href="https://github.com/Kaush10/ThorDDD"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-thor-dark.svg"><img src="assets/card-thor-light.svg" width="420" alt="ThorDDD: Standalone Windows desktop app for Ayn Thor dual-screen USB docking."></picture></a>
 </p>
 
 <br>
