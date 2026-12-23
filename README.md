@@ -1,9 +1,13 @@
 <div align="center">
 
-<a href="https://kaushrajesh.com"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/profile-dark.svg">
-  <img src="assets/profile-light.svg" width="844" alt="hey, its kaush. designing and building interfaces, native apps, and desktop and hardware tools.">
-</picture></a>
+<a href="https://kaushrajesh.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/profile-dark.svg">
+    <img src="assets/profile-light.svg" width="844" alt="hey, its kaush. designing and building interfaces, native apps, and desktop and hardware tools.">
+  </picture>
+</a>
+
+<br>
 
 [kaushrajesh.com](https://kaushrajesh.com) &nbsp;·&nbsp; [vinskal.com](https://vinskal.com) &nbsp;·&nbsp; [linkedin](https://www.linkedin.com/in/kaushrajesh) &nbsp;·&nbsp; [steam](https://steamcommunity.com/id/kaushreverse/)
 
