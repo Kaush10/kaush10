@@ -8,11 +8,10 @@ import opentype from 'opentype.js'
 /* What it types. Each line leaves its own key lit while it is read. The first one is also the still frame. */
 
 const LINES = [
-  ['hey, its kaush.', 'Space'],
-  ['i design and build vinskal.', 'Tab'],
+  ["hey, it's kaush.", 'Space'],
+  ["i build vinskal's front end.", 'Tab'],
   ['i made ridu station in swift.', 'Enter'],
   ['i build keyboards at thock&co.', 'Backspace'],
-  ['i drive around chicago at night.', 'AltRight'],
 ]
 
 /* The board. [code, stock legend, width in units, what is written in where the stock name is blacked out] */
