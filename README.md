@@ -30,9 +30,3 @@ im a senior studying brain & cognitive science with cs & informatics at uiuc, cu
 
 <br>
 
-### live on the web
-
-- **[Vinskal](https://vinskal.com)** · finds roles, tailors resumes, and tracks who writes back
-- **[Corp](https://kaushrajesh.com/projects/corp/)** · seeded agent workspace demo on kaushrajesh.com
-- **[R&R Custom Homes](https://rnrcustomhomes.com)** · website for an okc custom home builder
-- **[Wirt Dash](https://kaushrajesh.com/wirt-dash/)** · little canvas runner game playable right in the browser
