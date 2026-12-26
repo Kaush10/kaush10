@@ -15,8 +15,7 @@
 
 <br>
 
-im a senior studying brain & cognitive science with cs & informatics at uiuc, currently designing and building [vinskal](https://vinskal.com) to fix the job search. before this i worked on multimodal human-ai interaction at yonsei and built software across industrial environments. away from screens: climbing, custom keyboards, hardware tinkering, and late nights chipping away at my steam backlog.
-
+I'm a senior studying brain & cognitive science with cs & informatics at uiuc. Before this I worked on multimodal human-ai interaction at yonsei and built software across industrial environments. 
 <br>
 
 ### public repos
