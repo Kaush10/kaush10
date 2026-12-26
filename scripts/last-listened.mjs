@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 const FEED = 'https://spotify-now-playing.kaushrajesh.workers.dev'
 const README = new URL('../README.md', import.meta.url)
-const SLOT = /(<!-- last-listened:start -->\n).*?(\n<!-- last-listened:end -->)/s
+const SLOT = /(<!-- last-listened:start -->\r?\n).*?(\r?\n<!-- last-listened:end -->)/s
 const CRUDE = /\b(?=\w*(?:fuck|shit|bitch|cunt|nigg|fagg|whore))(\w)(\w*)/gi
 
 const plain = (text) => text.trim().replace(/\s+/g, ' ')

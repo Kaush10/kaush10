@@ -24,5 +24,6 @@ test('an idle feed gives no line, and a link to another site is an error', () =>
 test('replaces only what is between the comments', () => {
   const readme = 'a\n<!-- last-listened:start -->\nold\n<!-- last-listened:end -->\nb\n'
   assert.equal(place(readme, 'new $1'), readme.replace('old', 'new $1'.replaceAll('$', '$$$$')))
+  assert.equal(place(readme.replaceAll('\n', '\r\n'), 'new'), readme.replace('old', 'new').replaceAll('\n', '\r\n'))
   assert.throws(() => place('no comments', 'new'))
 })
