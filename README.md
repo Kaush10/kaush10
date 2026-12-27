@@ -16,7 +16,7 @@ I'm Kaush, and I study brain and cognitive science with CS and informatics at UI
 Away from a screen I'm usually climbing, or tapping both ends of a space bar to check for rattle before photographing a keyboard for [thock&co](https://thockco.com).
 
 <!-- last-listened:start -->
-last listened to: [Fourth Chorus](https://open.spotify.com/track/08gq9xymmrQ7wa752hhb2c) by Christopher Larkin
+last listened to: [Russian](https://open.spotify.com/track/4QwYToL3TwakcPOuxRXtyj) by Caravan Palace
 <!-- last-listened:end -->
 
 <samp><a href="https://kaushrajesh.com">website</a> · <a href="https://kaushrajesh.com/Kaushal_Rajesh_Resume.pdf">resume</a> · <a href="https://steamcommunity.com/id/kaushreverse/">steam</a></samp>
