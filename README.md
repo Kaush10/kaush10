@@ -7,13 +7,15 @@
   </a>
 </p>
 
-I'm Kaush, and I study brain and cognitive science with CS and informatics at UIUC. At Yonsei, I worked on how people interact with AI.
+I'm a senior studying cognitive science and cs at the university of illinois urbana-champaign. I graduate in May and am currently working on side projects and developing agentically.
+I've previously designed and built:
 
-- I design and build the front end of [Vinskal](https://vinskal.com). Each job gets its own resume, cover letter, and application questions.
-- [Ridu Station](https://github.com/Kaush10/ridu-station) lets me check Battery Charge on iPhone and Apple Watch without opening Zenless Zone Zero.
-- [ThorDDD](https://github.com/Kaush10/ThorDDD) puts both screens of my AYN Thor on Windows monitors over one USB cable.
+- [vinskal](https://vinskal.com). the agentic workspace for job seekers. co-founded, shipped live product with testers, and wound down operations. 
+- [ridu station](https://github.com/Kaush10/ridu-station) complete companion for zenless zone zero built in swift. a passion project for the game's community.
+- [thorddd](https://github.com/Kaush10/ThorDDD) windows tool that allows streaming dual screen android handhelds (e.g. AYN Thor) to multi-display windows configs. windows controller passthrough and touchscreen for compatible hardware.
+- many other unshipped projects and experiments cooking.
 
-Away from a screen I'm usually climbing, or tapping both ends of a space bar to check for rattle before photographing a keyboard for [thock&co](https://thockco.com).
+these days im not away from my screens much, but when I am im probably climbing or traveling. its more likely im found prompting or gaming or both.
 
 <!-- last-listened:start -->
 last listened to: [Russian](https://open.spotify.com/track/4QwYToL3TwakcPOuxRXtyj) by Caravan Palace
