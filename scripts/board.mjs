@@ -33,39 +33,27 @@ const CASE = { x: 19, y: 144, w: 822, h: 308, r: 24 }
 const WELL = { x: CASE.x + 19, y: CASE.y + 41 }
 
 // https://github.com/Kaush10/kaush10.github.io/blob/4f0ffd0/src/components/horizon/horizon-optics.ts
-const BONE = '#eeeeea', MIDNIGHT = '#090810', GLINT = '#d9f9ff'
-const DOME = {
-  arc: { y: 346, radius: 758, depth: 270, inside: 190, turn: 1 },
-  plume: [[0, '#fbf1e2'], [0.069, '#faedda'], [0.124, '#f9e4c5'], [0.179, '#f5d8a7'], [0.233, '#f6cb91'], [0.288, '#f5bc80'], [0.342, '#f6b06e'], [0.397, '#f5a265'], [0.452, '#eb935e'], [0.507, '#e78959'],
-    [0.562, '#e07d5a'], [0.616, '#d8725c'], [0.671, '#d0746a'], [0.725, '#d28480'], [0.78, '#d39997'], [0.835, '#d8b3b8'], [0.89, '#e3cfd0'], [0.945, '#ece2e1'], [1, BONE]],
-  body: [[0, '#2b5f8c'], [0.04, '#1f476e'], [0.09, '#1a365e'], [0.213, '#0d1a37'], [0.34, '#041125'], [0.463, '#060c19'], [0.587, '#070a12'], [0.713, MIDNIGHT]],
-}
-const HANGING = {
-  arc: { y: 242, radius: 2400, depth: 270, inside: 190, turn: -1 },
-  plume: [[0, '#fdf8ee'], [0.031, '#fbf4e4'], [0.085, '#fce8c7'], [0.139, '#fbdea9'], [0.193, '#fccf90'], [0.247, '#fdbc78'], [0.301, '#fcab5c'], [0.355, '#fb9a49'], [0.408, '#f48942'], [0.462, '#ee7b3c'],
-    [0.516, '#e66c35'], [0.57, '#dd5a33'], [0.624, '#d05339'], [0.678, '#c95447'], [0.731, '#c46460'], [0.785, '#c67e7f'], [0.839, '#d09ba2'], [0.893, '#dabdc0'], [0.947, '#e3dbdb'], [1, BONE]],
-  body: [[0, '#2f6a98'], [0.051, '#1f4f78'], [0.173, '#0d284a'], [0.297, '#001327'], [0.42, '#060c1d'], [0.667, '#080a14'], [1, MIDNIGHT]],
-}
+const DRIFT = ['#dd5a33', '#e66c35', '#ee7b3c', '#f48942', '#fb9a49', '#fdbc78', '#fce8c7', '#fdbc78', '#fb9a49', '#f48942', '#ee7b3c', '#e66c35']
+const BONE = '#eeeeea', MIDNIGHT = '#090810'
+const DRIFTS = 10.8, ORBITS = 17
 const shade = (k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(BONE.slice(i, i + 2), 16) * (1 - k) + parseInt(MIDNIGHT.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')
-
-const ember = (row) => (row < 3 ? ['#1f476e', '#2b5f8c'] : ['#e66c35', '#fb9a49'])
 
 const themes = {
   light: {
     ink: '#141413', caret: '#e66c35',
     case: [shade(0), shade(0.07), shade(0.17)], edge: shade(0.32), bevel: '#fff', bevelLow: shade(0.36), mark: '#7f7e79',
-    sky: DOME, night: BONE, catch: '#fff', catchOpacity: 0.35, haloOpacity: 0.55, shadow: 0.2,
-    skirt: 0.78, wall: { top: shade(0), side: shade(0.12), low: shade(0.24) }, face: [shade(0.01), '#fbfaf7', shade(0)], rim: '#fff',
+    floor: '#4a3f3a', catch: '#fff', catchOpacity: 0.35, flare: '#f48942', shadow: 0.2,
+    wall: { top: shade(0), side: shade(0.12), low: shade(0.24) }, face: [shade(0.01), '#fbfaf7', shade(0)], rim: '#fff',
     legend: '#33302c', marker: '#141413', label: '#141413',
-    lamp: '#e66c35', flash: ember, lit: ember,
+    lamp: '#e66c35', ring: '#fb9a49', spot: '#dd5a33', halo: 0.4,
   },
   dark: {
     ink: '#f4f3ef', caret: '#fb9a49',
     case: [shade(0.76), shade(0.85), shade(0.93)], edge: MIDNIGHT, bevel: '#8e8d89', bevelLow: MIDNIGHT, mark: '#8e8d89',
-    sky: HANGING, night: MIDNIGHT, catch: '#fce8c7', catchOpacity: 0.3, haloOpacity: 0.8, shadow: 0,
-    skirt: 0.7, wall: { top: shade(0.42), side: shade(0.6), low: shade(0.72) }, face: [shade(0.29), shade(0.17), shade(0.28)], rim: shade(0.08),
+    floor: '#140c09', catch: '#fff', catchOpacity: 0.12, flare: '#fdf8ee', shadow: 0,
+    wall: { top: shade(0.42), side: shade(0.6), low: shade(0.72) }, face: [shade(0.29), shade(0.17), shade(0.28)], rim: shade(0.08),
     legend: '#33302c', marker: MIDNIGHT, label: MIDNIGHT,
-    lamp: '#fb9a49', flash: () => ['#fdf8ee', '#fb9a49'], lit: () => [GLINT, '#fdbc78'],
+    lamp: '#fb9a49', ring: '#dd5a33', spot: '#fdbc78', halo: 0.5,
   },
 }
 
@@ -96,9 +84,9 @@ const presses = Object.groupBy(strokes, ({ key }) => key)
 const pct = (t) => `${n((t / LOOP) * 100)}%`
 
 const css = []
-const animate = (id, frames) => {
+const animate = (id, frames, targets = `#${id}`) => {
   css.push(`@keyframes ${id}{${frames.join('')}}`)
-  css.push(`#${id}{animation-name:${id}}`)
+  css.push(`${targets}{animation-name:${id}}`)
 }
 
 /* The line above the board. */
@@ -126,8 +114,8 @@ const cap = (t, units) => {
   const w = units * U - 3, h = U - 3
   const [l, r, top, low] = [6, w - 6, 4, h - 9]
   return `<g id="cap-${units * 100}"><clipPath id="clip-${units * 100}"><rect width="${w}" height="${h}" rx="5.5"/></clipPath>
-<g clip-path="url(#clip-${units * 100})" opacity="${t.skirt}"><rect width="${w}" height="${h}" fill="url(#wall)"/><path fill="${t.wall.top}" d="M0 0H${w}L${r - 3} ${top + 3}H${l + 3}Z"/><path fill="url(#front)" d="M0 ${h}H${w}L${r - 2} ${low - 2}H${l + 2}Z"/><rect x=".75" y=".75" width="${w - 1.5}" height="${h - 1.5}" rx="5" fill="none" stroke="${t.catch}" stroke-width="1.5" stroke-opacity="${t.catchOpacity}"/></g>
-<rect x="${l}" y="${top}" width="${r - l}" height="${low - top}" rx="5" fill="url(#face)"/><path d="M${l + 5} ${top + 0.5}H${r - 5}" stroke="${t.rim}" stroke-linecap="round"/></g>`
+<g clip-path="url(#clip-${units * 100})"><rect width="${w}" height="${h}" fill="url(#wall)"/><path fill="${t.wall.top}" d="M0 0H${w}L${r - 3} ${top + 3}H${l + 3}Z"/><path fill="url(#front)" d="M0 ${h}H${w}L${r - 2} ${low - 2}H${l + 2}Z"/><rect x=".75" y=".75" width="${w - 1.5}" height="${h - 1.5}" rx="5" fill="none" stroke="${t.catch}" stroke-width="1.5" stroke-opacity="${t.catchOpacity}"/></g>
+<rect x="${l}" y="${top}" width="${r - l}" height="${low - top}" rx="5" fill="url(#face)"/><path d="M${l + 5} ${top + 0.5}H${r - 5}" stroke="${t.rim}" stroke-linecap="round"/></g><path id="skirt-${units * 100}" fill-rule="evenodd" d="M5.5 1.5H${w - 5.5}Q${w - 1.5} 1.5 ${w - 1.5} 5.5V${h - 5.5}Q${w - 1.5} ${h - 1.5} ${w - 5.5} ${h - 1.5}H5.5Q1.5 ${h - 1.5} 1.5 ${h - 5.5}V5.5Q1.5 1.5 5.5 1.5ZM${l + 5} ${top}Q${l} ${top} ${l} ${top + 5}V${low - 5}Q${l} ${low} ${l + 5} ${low}H${r - 5}Q${r} ${low} ${r} ${low - 5}V${top + 5}Q${r} ${top} ${r - 5} ${top}Z"/>`
 }
 
 /** Two passes of a chisel marker over the stock name. The ends are ragged where the pen lands and lifts. */
@@ -188,64 +176,76 @@ const pulses = (list, style, fade) => {
 }
 
 const board = (t, motion) => {
-  const glows = [], caps = []
+  const pools = DRIFT.map(() => []), glows = [], caps = []
   ROWS.forEach((row, r) => {
     let x = WELL.x
     for (const [code, stock, units, label] of row) {
       const left = x
       x += units * U
       if (!code) continue
-      const id = slug(code), y = WELL.y + r * U, w = units * U
+      const id = slug(code), y = WELL.y + r * U, size = units * 100
+      const leds = Array.from({ length: Math.round(units) }, (_, i) => left + (units * U * (i + 0.5)) / Math.round(units))
+      const phase = (at) => (DRIFT.length * 4 - Math.round((at - WELL.x) / U + r * 1.4)) % DRIFT.length
+      const strike = leds.map((at) => `<use href="#strike" x="${n(at)}" y="${y + U / 2}"/>`).join('')
+      for (const at of leds) pools[phase(at)].push(`<use href="#pool" x="${n(at)}" y="${y + U / 2}"/>`)
       const line = LINES.findIndex((line) => line.key === code), owner = beats[line]
       if (owner) {
-        glows.push(`<g id="${id}-lit" class="lit${line ? '' : ' first'}">${[[10, 0.22, 1], [6, 0.35, 1], [2, 1, 0]].map(([by, o, tone]) => `<rect x="${n(left - by)}" y="${y - by}" width="${w + by * 2}" height="${U + by * 2}" rx="${by + 6}" fill="${t.lit(r)[tone]}" opacity="${o}"/>`).join('')}</g>`)
+        glows.push(`<g id="${id}-lit" class="lit${line ? '' : ' first'}">${strike}</g>`)
         if (motion) animate(`${id}-lit`, line === 0
           ? [`0%,${pct(owner.gone)}{opacity:1}`, `${pct(owner.gone + 0.15)},${pct(owner.typed)}{opacity:0}`, `${pct(owner.typed + 0.2)},to{opacity:1}`]
           : [`0%,${pct(owner.typed)}{opacity:0}`, `${pct(owner.typed + 0.2)},${pct(owner.gone)}{opacity:1}`, `${pct(owner.gone + 0.15)},to{opacity:0}`])
       }
       if (presses[code]) {
-        glows.push(`<g id="${id}-glow" class="glow">${[[9, 0.35, 1], [5, 0.7, 1], [1.5, 1, 0]].map(([by, o, tone]) => `<rect x="${n(left - by)}" y="${n(y - by)}" width="${w + by * 2}" height="${U + by * 2}" rx="${by + 6}" fill="${t.flash(r)[tone]}" opacity="${o}"/>`).join('')}</g>`)
+        glows.push(`<g id="${id}-glow" class="glow">${strike}</g>`)
         if (motion) {
-          animate(`${id}-glow`, pulses(presses[code], (down) => `opacity:${down}`, 0.42))
+          animate(`${id}-glow`, pulses(presses[code], (down) => `opacity:${down}`, 0.48), `#${id}-glow,#${id}-rim`)
           animate(id, pulses(presses[code], (down) => `transform:${down ? `translateY(${n(down * 2.5)}px)` : 'none'}`, 0.045))
         }
       }
-      caps.push(`<g transform="translate(${n(left + 1.5)} ${y + 1.5})"><g${presses[code] ? ` id="${id}" class="key"` : ''}><use href="#cap-${units * 100}"/>${legend(t, code, stock, units, label)}</g></g>`)
+      caps.push(`<g transform="translate(${n(left + 1.5)} ${y + 1.5})"><g${presses[code] ? ` id="${id}" class="key"` : ''}><use href="#cap-${size}"/><use href="#skirt-${size}" fill="url(#b${phase(left + (units * U) / 2)})"/>${presses[code] ? `<use id="${id}-rim" class="glow" href="#skirt-${size}" fill="url(#b)"/>` : ''}${legend(t, code, stock, units, label)}</g></g>`)
     }
   })
-  return { glows: glows.join('\n'), caps: caps.join('\n') }
+  return { pools: pools.map((uses, i) => `<g fill="url(#p${i})">${uses.join('')}</g>`).join('\n'), glows: glows.join('\n'), caps: caps.join('\n') }
 }
 
 const title = `A silver Halo65 keyboard typing: ${LINES.map(({ script }) => written(script).replace('\n', ' ')).join(' / ')}. The modifier names are blacked out, with new ones written in: ${ROWS.flat().map((k) => k[3]).filter(Boolean).join(', ')}.`.replaceAll('&', '&amp;')
 
-const horizon = ({ sky: { plume, body, arc: { y, radius, depth, inside, turn } }, night }) => {
-  const far = radius + depth
-  const stop = (at, hex, solid = 1) => `<stop offset="${+(at / far).toFixed(4)}" stop-color="${hex}"${solid < 1 ? ` stop-opacity="${n(solid)}"` : ''}/>`
-  const fade = (t) => (night === BONE ? 1 : Math.min(1, (1 - t) / 0.3))
-  return `<radialGradient id="horizon" gradientUnits="userSpaceOnUse" cx="${W / 2}" cy="${y + turn * radius}" r="${far}">${body.map(([t, hex]) => stop(radius - t * inside, hex)).reverse().join('')}${stop(radius + 0.8, GLINT)}${plume.slice(1).map(([t, hex]) => stop(radius + t * depth, hex, fade(t))).join('')}</radialGradient>`
-}
+const stops = (list) => list.map(([at, solid, color]) => `<stop offset="${at}"${color ? ` stop-color="${color}"` : ''}${solid < 1 ? ` stop-opacity="${solid}"` : ''}/>`).join('')
+const SPILL = [[0.58, 1], [0.72, 0.62], [0.86, 0.15], [1, 0]]
+const STRIKE = [[0.46, 1, '#fdf8ee'], [0.58, 0.95, '#fdbc78'], [0.72, 0.7, '#fb9a49'], [0.87, 0.25, '#e66c35'], [1, 0, '#e66c35']]
+const bounce = (id, from) => `<radialGradient id="${id}" href="#${from}" cy=".9" r=".62"/>`
 
 const draw = (t, motion) => {
-  const { glows, caps } = board(t, motion)
+  const { pools, glows, caps } = board(t, motion)
   const widths = [...new Set(ROWS.flat().filter(([code]) => code).map((k) => k[2]))]
   const { x, y, w, h, r } = CASE
+  const spots = [[x + w * 0.2, y], [x + w, y + h * 0.35], [x + w * 0.75, y + h], [x, y + h * 0.7]]
+  const ring = (wide) => `<g fill="none" stroke-width="${wide}"><use href="#ring" stroke="${t.ring}"/>${spots.map((_, i) => `<use href="#ring" class="spot s${i}" stroke="url(#s${i})"/>`).join('')}</g>`
   // The frame reaches up between Fn and the arrows, so the well has a notch there.
   const a = WELL.x - 2, b = WELL.x + 16 * U + 2, c = WELL.y - 2, d = WELL.y + 5 * U + 2, gap = WELL.x + 12.5 * U
   const well = `M${a + 6} ${c}H${b - 6}Q${b} ${c} ${b} ${c + 6}V${d - 6}Q${b} ${d} ${b - 6} ${d}H${gap + U / 2 + 3}Q${gap + U / 2 - 1} ${d} ${gap + U / 2 - 1} ${d - 4}V${d - U + 3}Q${gap + U / 2 - 1} ${d - U - 1} ${gap + U / 2 - 5} ${d - U - 1}H${gap + 5}Q${gap + 1} ${d - U - 1} ${gap + 1} ${d - U + 3}V${d - 4}Q${gap + 1} ${d} ${gap - 3} ${d}H${a + 6}Q${a} ${d} ${a} ${d - 6}V${c + 6}Q${a} ${c} ${a + 6} ${c}Z`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>${title}</title>
 <style>
-.later,.glow,.lit{opacity:0}.lit.first{opacity:1}
+stop:not([stop-color]){stop-color:currentColor}[href^="#skirt"]{opacity:.42}
+.later,.glow,.lit,.spot{opacity:0}.lit.first,.s0{opacity:1}
+${DRIFT.map((color, i) => `.p${i}{color:${color};animation-delay:${n(-i * DRIFTS / DRIFT.length)}s}`).join('')}
+${spots.map((_, i) => `.s${i}{animation-delay:${n(-i * ORBITS / spots.length)}s}`).join('')}
 @media (prefers-reduced-motion:no-preference){
 .later{opacity:1}
 .first use,.later use,.glow,.lit,.key,#caret,#page{animation-duration:${n(LOOP)}s;animation-iteration-count:infinite;animation-timing-function:ease-out}
 .first use,.later use,#caret{animation-timing-function:step-end}
+.led{animation-duration:${DRIFTS}s;animation-iteration-count:infinite;animation-timing-function:linear}
+.spot{animation-duration:${ORBITS}s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
 CSS
 }
 </style>
 <defs>
 <linearGradient id="case" x2=".25" y2="1"><stop stop-color="${t.case[0]}"/><stop offset=".45" stop-color="${t.case[1]}"/><stop offset="1" stop-color="${t.case[2]}"/></linearGradient>
 <linearGradient id="bevel" x2="0" y2="1"><stop stop-color="${t.bevel}"/><stop offset=".5" stop-color="${t.bevel}" stop-opacity=".25"/><stop offset="1" stop-color="${t.bevelLow}"/></linearGradient>
-${horizon(t)}
+${DRIFT.map((_, i) => `<radialGradient id="p${i}" class="led p${i}">${stops(SPILL)}</radialGradient>${bounce(`b${i}`, `p${i}`)}`).join('\n')}
+<radialGradient id="struck">${stops(STRIKE)}</radialGradient><radialGradient id="flare" color="${t.flare}">${stops(SPILL)}</radialGradient>${bounce('b', 'flare')}
+${spots.map(([cx, cy], i) => `<radialGradient id="s${i}" color="${t.spot}" gradientUnits="userSpaceOnUse" cx="${n(cx)}" cy="${n(cy)}" r="330">${stops([[0, 1], [0.5, 0.6], [1, 0]])}</radialGradient>`).join('')}
+<rect id="pool" x="-38" y="-38" width="76" height="76"/><rect id="strike" x="-50" y="-50" width="100" height="100" fill="url(#struck)"/><rect id="ring" x="${x - 1.5}" y="${y - 1.5}" width="${w + 3}" height="${h + 3}" rx="${r + 1.5}"/>
 <linearGradient id="face"><stop stop-color="${t.face[0]}"/><stop offset=".5" stop-color="${t.face[1]}"/><stop offset="1" stop-color="${t.face[2]}"/></linearGradient>
 <linearGradient id="wall" x2="0" y2="1"><stop stop-color="${t.wall.top}"/><stop offset="1" stop-color="${t.wall.side}"/></linearGradient>
 <linearGradient id="front" x2="0" y2="1"><stop stop-color="${t.wall.side}"/><stop offset="1" stop-color="${t.wall.low}"/></linearGradient>
@@ -258,13 +258,15 @@ ${widths.map((units) => cap(t, units)).join('\n')}
 ${text}
 </g>
 <rect id="caret" y="${BASE - 35}" width="2.5" height="46" rx="1" fill="${t.caret}" transform="translate(${place(written(LINES[0].script)).x + 2} 0)"/>
-<g filter="url(#soft)">${t.shadow ? `<rect x="${x + 6}" y="${y + 16}" width="${w - 12}" height="${h - 6}" rx="${r}" fill="${MIDNIGHT}" opacity="${t.shadow}"/>` : ''}<rect x="${x}" y="${y + 3}" width="${w}" height="${h}" rx="${r}" fill="url(#horizon)" opacity="${t.haloOpacity}"/></g>
+<g filter="url(#soft)">${t.shadow ? `<rect x="${x + 6}" y="${y + 16}" width="${w - 12}" height="${h - 6}" rx="${r}" fill="${MIDNIGHT}" opacity="${t.shadow}"/>` : ''}<g opacity="${t.halo}">${ring(7)}</g></g>
+${ring(1.75)}
 <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#case)" stroke="${t.edge}"/>
 <rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="${r - 2}" fill="none" stroke="url(#bevel)" stroke-width="1.5"/>
 <rect x="${x + 28}" y="${y + 18}" width="34" height="5" rx="2.5" fill="${t.lamp}"/>
 <path fill="${t.mark}" d="${outline(sans, 'HALO65-HE', x + w - 28 - sans.getAdvanceWidth('HALO65-HE', 10, { letterSpacing: 0.12 }), y + 24, 10, { letterSpacing: 0.12 })}"/>
-<path d="${well}" fill="${t.night}"/><path d="${well}" fill="url(#horizon)" stroke="${t.edge}"/>
+<path d="${well}" fill="${t.floor}" stroke="${t.edge}"/>
 <g clip-path="url(#well)">
+${pools}
 ${glows}
 </g>
 ${caps}
@@ -272,10 +274,13 @@ ${caps}
 `
 }
 
+animate('drift', [...DRIFT, DRIFT[0]].map((color, i) => `${n((i / DRIFT.length) * 100)}%{color:${color}}`), '.led')
+animate('orbit', ['0%,60%,to{opacity:0}', '30%{opacity:1}'], '.spot')
+
 // The first pass collects the key frames; both themes share them.
 for (const [i, [name, theme]] of Object.entries(themes).entries()) {
   const art = draw(theme, i === 0)
   const file = fileURLToPath(new URL(`../assets/board-${name}.svg`, import.meta.url))
-  writeFileSync(file, art.replace('CSS', css.join('\n')))
+  writeFileSync(file, art.replace('CSS', css.join('\n')).replaceAll('"0.', '".'))
 }
 console.log(`${n(LOOP)}s loop, ${beats.map((beat) => n(beat.typed)).join(' ')}`)

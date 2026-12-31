@@ -12,7 +12,7 @@ const LINES = [
 ]
 
 const read = (theme) => {
-  const svg = readFileSync(new URL(`../assets/board-${theme}.svg`, import.meta.url), 'utf8')
+  const svg = readFileSync(new URL(`../assets/board-${theme}.svg`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
   const tracks = Object.fromEntries([...svg.matchAll(/@keyframes ([\w-]+)\{((?:[^{}]+\{[^{}]*\})+)\}/g)].map(([, name, body]) => [
     name,
     [...body.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -26,7 +26,10 @@ const read = (theme) => {
     const key = /^k\d+$/.test(name) ? String.fromCodePoint(name.slice(1)) : name.slice(1)
     return down.flatMap(({ at }, i) => (i % 2 ? [] : [{ key, at, up: down[i + 1].at }]))
   }).sort((a, b) => a.at - b.at)
-  for (const name of Object.keys(tracks)) assert.ok(svg.includes(`#${name}{animation-name:${name}}`), `${name} runs`)
+  for (const name of Object.keys(tracks)) {
+    const target = { drift: '.led', orbit: '.spot' }[name] ?? (name.endsWith('-glow') ? `#${name},#${name.slice(0, -5)}-rim` : `#${name}`)
+    assert.ok(svg.includes(`\n${target}{animation-name:${name}}\n`), `${name} runs on ${target}`)
+  }
   return { svg, tracks, letters, strokes, loop: parseFloat(svg.match(/animation-duration:([\d.]+)s/)[1]) }
 }
 
@@ -91,6 +94,15 @@ for (const [theme, board] of Object.entries(boards)) {
       assert.equal(track[0].at, 0, name)
       assert.equal(track.at(-1).value, track[0].value, name)
     }
+  })
+
+  test(`${theme}: the lights keep their own time, and hold still for reduced motion`, () => {
+    const [still, moving] = board.svg.match(/<style>[^]*<\/style>/)[0].split('@media (prefers-reduced-motion:no-preference){')
+    assert.doesNotMatch(still, /animation-name/)
+    const clocks = ['#page', '\\.led', '\\.spot'].map((target) => Number(moving.match(new RegExp(`${target}\\{animation-duration:([\\d.]+)s`))?.[1]))
+    assert.ok(clocks.every((seconds) => seconds > 0), clocks.join())
+    assert.equal(new Set(clocks).size, 3)
+    assert.ok(new Set(board.tracks.drift.map(({ value }) => value)).size > 5)
   })
 
   test(`${theme}: one small file with nothing to fetch or run`, () => {
