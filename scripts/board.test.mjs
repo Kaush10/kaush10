@@ -93,7 +93,12 @@ for (const [theme, board] of Object.entries(boards)) {
     const places = (uses) => [...uses.matchAll(/ x="([\d.]+)" y="([\d.]+)"/g)].map(([, x, y]) => `${x} ${y}`)
     const pools = [...board.svg.matchAll(/<g fill="url\(#p\d+\)">(.*)<\/g>/g)].flatMap(([, uses]) => places(uses))
     const caps = [...board.svg.matchAll(/<use href="#cap-\d+"\/>(.*)<\/g><\/g>/g)].map(([, over]) => over)
-    assert.match(board.svg, /g\.glow,g\.lit\{mix-blend-mode:soft-light\}/)
+    assert.match(board.svg, /g\.glow,g\.lit\{mix-blend-mode:screen\}/)
+    const tints = [...board.svg.match(/<radialGradient id="more">(.*?)<\/radialGradient>/)[1].matchAll(/stop-color="#(\w+)"/g)].map(([, hex]) => hex.match(/../g).map((part) => parseInt(part, 16)))
+    assert.deepEqual(tints.at(-1), [0, 0, 0], 'the light ends without an edge')
+    assert.ok(tints.slice(0, -1).every(([red, green, blue]) => red > green && green > blue), 'the light stays warm')
+    const [base, struck] = ['\\[href\\^="#skirt"\\]', 'use\\.glow,use\\.lit'].map((target) => Number(board.svg.match(new RegExp(`${target}\\{fill-opacity:([\\d.]+)`))[1]))
+    assert.ok(struck > 2 * base, 'the sides of the cap catch the light')
     assert.equal(caps.length, 67)
     const glows = [...board.svg.matchAll(/<g id="(k\w+-(?:glow|lit))" class="[\w ]+">(.*)<\/g>/g)]
     assert.equal(glows.length, Object.keys(board.tracks).filter((name) => /-(glow|lit)$/.test(name)).length)
@@ -157,6 +162,8 @@ for (const [theme, board] of Object.entries(boards)) {
     const track = [...board.svg.matchAll(/<use href="#ring" stroke="#\w+" opacity="([\d.]+)"\/><g class="run"><use href="#(\w+)" class="lap"\/><use href="#ring" class="full" stroke="#\w+"\/><\/g>/g)]
     assert.deepEqual(track.map(([, , id]) => id), ['haze', 'trail'])
     assert.ok(track.every(([, dim]) => dim > 0.2 && dim < 0.5))
+    const softened = [...board.svg.matchAll(/<g filter="url\(#(\w+)\)"[^>]*>(?:<rect [^>]*>)?(?:<g opacity="[\d.]+">)?<g fill="none" stroke-width="\d+"><use href="#ring"/g)].map(([, id]) => id)
+    assert.deepEqual(softened, ['soft', 'mist'])
   })
 
   test(`${theme}: the ring follows the writing, dwells, and leaves without a trace`, () => {
@@ -182,28 +189,14 @@ for (const [theme, board] of Object.entries(boards)) {
     assert.deepEqual([run[0].value, full[0].value], ['opacity:1', 'opacity:0'])
   })
 
-  test(`${theme}: the restart arrow turns counterclockwise in clear air, and goes when motion does`, () => {
-    const mark = board.svg.match(/<g id="restart"[^>]*>(.*?)<\/g>/)[1]
-    assert.match(mark, /<circle cx="823" cy="89" r="17.5"/)
-    const [, x0, y0, sweep, x1, y1] = mark.match(/M([\d.]+) ([\d.]+)A7.5 7.5 0 1 (\d) ([\d.]+) ([\d.]+)M/).map(Number)
-    assert.equal(sweep, 0)
-    for (const [x, y] of [[x0, y0], [x1, y1]]) assert.ok(Math.abs(Math.hypot(x - 823, y - 89) - 7.5) < 0.02)
-    assert.ok(x0 < 823 && y0 > 89 && x1 < 823 && y1 < 89)
-    const caret = Number(board.svg.match(/<rect id="caret"[^>]*width="([\d.]+)"/)[1])
-    assert.ok(Math.max(...board.tracks.caret.map(({ at }) => offset(board.tracks.caret, at))) + caret <= 823 - 24 - 10)
-    assert.match(board.svg, /@media \(prefers-reduced-motion:reduce\)\{#restart\{display:none\}\}/)
-    assert.equal(board.svg.match(/#restart/g).length, 1)
-    assert.match(board.svg, /^<svg [^>]*width="860" height="478" viewBox="0 0 860 478"/)
-  })
-
   test(`${theme}: one small file with nothing to fetch or run`, () => {
-    assert.doesNotMatch(board.svg, /<script|<image|<foreignObject|@import|@font-face|(?:href="|url\()(?!#)/)
+    assert.doesNotMatch(board.svg, /restart|<a[ >]|<script|<image|<foreignObject|@import|@font-face|(?:href="|url\()(?!#)/)
     assert.ok(board.svg.length < 160_000)
   })
 }
 
 test('both themes move alike', () => {
-  const moves = ({ svg }) => [svg.match(/<style>[^]*<\/style>/)[0], svg.match(/<use id="t.*/g)]
+  const moves = ({ svg }) => [svg.match(/<style>[^]*<\/style>/)[0].replace(/use\.glow,use\.lit\{[^}]*\}/, ''), svg.match(/<use id="t.*/g)]
   assert.deepEqual(moves(boards.light), moves(boards.dark))
 })
 
@@ -263,9 +256,9 @@ test('a line that starts the one before it is reached by erasing alone', () => {
   assert.deepEqual([...new Set(strokes.filter(({ at }) => at > carets[full].at && at < carets[reached + 1].at).map(({ key }) => key))], ['Backspace'])
 })
 
-test('the board links to its replay and says so, and the website link stays', () => {
+test('the board is a plain picture, and the website link stays', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
-  const banner = readme.match(/<a href="https:\/\/kaushrajesh\.com\/keyboard\/" title="[^"]*replay[^"]*">\s*<picture>([^]*?)<\/picture>\s*<\/a>/)[1]
-  assert.match(banner, /alt="[^"]*opens a replay[^"]*"/)
+  assert.match(readme, /^<p align="center">\s*<picture>[^]*?<\/picture>\s*<\/p>/)
+  assert.doesNotMatch(readme, /replay|\/keyboard/i)
   assert.match(readme, /<a href="https:\/\/kaushrajesh\.com">website<\/a>/)
 })

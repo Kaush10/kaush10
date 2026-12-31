@@ -36,7 +36,6 @@ const WORN = {
 const U = 49
 const W = 860, H = 478
 const CASE = { x: 19, y: 144, w: 822, h: 308, r: 24 }
-const RESTART = { x: 823, y: 89, r: 18 }
 const WELL = { x: CASE.x + 19, y: CASE.y + 41 }
 
 // https://github.com/Kaush10/kaush10.github.io/blob/4f0ffd0/src/components/horizon/horizon-optics.ts
@@ -52,7 +51,7 @@ const themes = {
     floor: '#4a3f3a', catch: '#fff', catchOpacity: 0.35, sheen: 0.95, dusk: 0.06, shadow: 0.2,
     wall: { top: shade(0), side: shade(0.12), low: shade(0.24) }, face: [shade(0.01), '#fbfaf7', shade(0)], rim: '#fff',
     legend: '#33302c', marker: '#141413', label: '#141413',
-    lamp: '#e66c35', ring: { track: '#fb9a49', trail: '#dd5a33', amber: '#f48942', tip: '#fb9a49', full: '#f48942', dim: 0.32 },
+    lamp: '#e66c35', ring: { track: '#fb9a49', trail: '#dd5a33', amber: '#f48942', tip: '#fb9a49', full: '#f48942', dim: 0.32 }, bounce: [0.7, 'normal'],
   },
   dark: {
     ink: '#f4f3ef', caret: '#fb9a49',
@@ -60,7 +59,7 @@ const themes = {
     floor: '#140c09', catch: '#fff', catchOpacity: 0.12, sheen: 0.42, dusk: 0.05, shadow: 0,
     wall: { top: shade(0.3), side: shade(0.46), low: shade(0.58) }, face: [shade(0.18), shade(0.08), shade(0.17)], rim: shade(0.02),
     legend: '#33302c', marker: MIDNIGHT, label: MIDNIGHT,
-    lamp: '#fb9a49', ring: { track: '#dd5a33', trail: '#ee7b3c', amber: '#fdbc78', tip: '#fce8c7', full: '#fdbc78', dim: 0.38 },
+    lamp: '#fb9a49', ring: { track: '#dd5a33', trail: '#ee7b3c', amber: '#fdbc78', tip: '#fce8c7', full: '#fdbc78', dim: 0.38 }, bounce: [0.9, 'screen'],
   },
 }
 
@@ -183,12 +182,6 @@ const legend = (t, code, stock, units, label) => {
     : `<path fill="${t.legend}" d="${outline(sans, stock, 10, 18, 10)}"/>`
 }
 
-const restart = (t) => {
-  const { x, y, r } = RESTART, arc = 7.5
-  const [from, to] = [200, 128].map((deg) => [n(x + arc * Math.cos((deg * Math.PI) / 180)), n(y - arc * Math.sin((deg * Math.PI) / 180))])
-  return `<g id="restart" fill="none" stroke="${t.ink}" stroke-linecap="round" stroke-linejoin="round"><circle cx="${x}" cy="${y}" r="${r - 0.5}" stroke-opacity=".28"/><path stroke-width="1.75" stroke-opacity=".78" d="M${from.join(' ')}A${arc} ${arc} 0 1 0 ${to.join(' ')}M${to[0]} ${n(to[1] - 4.4)}V${to[1]}h4.4"/></g>`
-}
-
 const slug = (code) => `k${/^[a-z]+$/i.test(code) ? code : code.charCodeAt(0)}`
 
 /** Key frames for a set of presses. A key that goes down again before it settles starts over from the top. */
@@ -245,6 +238,7 @@ const title = `A silver Halo65 keyboard typing: ${LINES.map(({ script }) => writ
 
 const stops = (list) => list.map(([at, solid, color]) => `<stop offset="${at}"${color ? ` stop-color="${color}"` : ''}${solid < 1 ? ` stop-opacity="${solid}"` : ''}/>`).join('')
 const SPILL = [[0.58, 1], [0.72, 0.62], [0.86, 0.15], [1, 0]]
+const GAIN = [[0.42, 1, '#d8a486'], [0.56, 1, '#9a6343'], [0.76, 1, '#382012'], [1, 1, '#000000']]
 
 const draw = (t, motion) => {
   const { pools, glows, caps } = board(t, motion)
@@ -262,8 +256,7 @@ const draw = (t, motion) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>${title}</title>
 <style>
 stop:not([stop-color]){stop-color:currentColor}[href^="#skirt"]{fill-opacity:.26}
-.later,.glow,.lit{opacity:0}.lit.first{opacity:1}g.glow,g.lit{mix-blend-mode:soft-light}
-@media (prefers-reduced-motion:reduce){#restart{display:none}}
+.later,.glow,.lit{opacity:0}.lit.first{opacity:1}g.glow,g.lit{mix-blend-mode:screen}use.glow,use.lit{fill-opacity:${t.bounce[0]};mix-blend-mode:${t.bounce[1]}}
 ${DRIFT.map((color, i) => `.p${i}{color:${color};animation-delay:${n(-i * DRIFTS / DRIFT.length)}s}`).join('')}
 @media (prefers-reduced-motion:no-preference){
 .later{opacity:1}
@@ -282,11 +275,11 @@ ${[['sheen', '#fff', t.sheen], ['dusk', MIDNIGHT, t.dusk]].map(([id, color, k]) 
 ${[['glint', 14, 7], ['glint-thumb', 40, 6.5]].map(([id, rx, ry]) => `<g id="${id}"><ellipse cx="2" cy="5" rx="${rx}" ry="${ry + 2}" fill="url(#dusk)"/><ellipse rx="${rx}" ry="${ry}" fill="url(#sheen)"/></g>`).join('')}
 ${['trail', 'amber', 'tip'].map((part) => `<radialGradient id="${part}-ink" color="${t.ring[part]}" gradientUnits="userSpaceOnUse" cx="${TOP}" cy="${RING.y}" r="48">${stops([[0, 0], [0.5, 0.5], [1, 1]])}</radialGradient>`).join('')}
 <path id="ring" d="${ringed}"/>${trail('trail', 9, 8)}${trail('haze', 3, 4)}
-<rect id="pool" x="-38" y="-38" width="76" height="76"/><radialGradient id="more" color="#ffb8b3">${stops(SPILL)}</radialGradient><rect id="swell" x="-50" y="-50" width="100" height="100" fill="url(#more)"/>
+<rect id="pool" x="-38" y="-38" width="76" height="76"/><radialGradient id="more">${stops(GAIN)}</radialGradient><rect id="swell" x="-62" y="-62" width="124" height="124" fill="url(#more)"/>
 <linearGradient id="face"><stop stop-color="${t.face[0]}"/><stop offset=".5" stop-color="${t.face[1]}"/><stop offset="1" stop-color="${t.face[2]}"/></linearGradient>
 <linearGradient id="wall" x2="0" y2="1"><stop stop-color="${t.wall.top}"/><stop offset="1" stop-color="${t.wall.side}"/></linearGradient>
 <linearGradient id="front" x2="0" y2="1"><stop stop-color="${t.wall.side}"/><stop offset="1" stop-color="${t.wall.low}"/></linearGradient>
-<filter id="soft" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+<filter id="soft" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="8"/></filter><filter id="mist" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
 ${letters}
 <clipPath id="well"><path d="${well}"/></clipPath>
 ${widths.map((units) => cap(t, units)).join('\n')}
@@ -295,13 +288,12 @@ ${widths.map((units) => cap(t, units)).join('\n')}
 ${text}
 </g>
 <rect id="caret" y="${BASE - 35}" width="2.5" height="46" rx="1" fill="${t.caret}" transform="translate(${place(written(LINES[0].script)).x + 2} 0)"/>
-<g filter="url(#soft)">${t.shadow ? `<rect x="${x + 6}" y="${y + 16}" width="${w - 12}" height="${h - 6}" rx="${r}" fill="${MIDNIGHT}" opacity="${t.shadow}"/>` : ''}<g opacity=".8">${ring(7, 'haze')}</g></g>
-${ring(1.75, 'trail')}
+<g filter="url(#soft)">${t.shadow ? `<rect x="${x + 6}" y="${y + 16}" width="${w - 12}" height="${h - 6}" rx="${r}" fill="${MIDNIGHT}" opacity="${t.shadow}"/>` : ''}<g opacity=".7">${ring(8, 'haze')}</g></g>
+<g filter="url(#mist)" opacity=".6">${ring(3, 'trail')}</g>
 <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#case)" stroke="${t.edge}"/>
 <rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="${r - 2}" fill="none" stroke="url(#bevel)" stroke-width="1.5"/>
 <rect x="${x + 28}" y="${y + 18}" width="34" height="5" rx="2.5" fill="${t.lamp}"/>
 <path fill="${t.mark}" d="${outline(sans, 'HALO65-HE', x + w - 28 - sans.getAdvanceWidth('HALO65-HE', 10, { letterSpacing: 0.12 }), y + 24, 10, { letterSpacing: 0.12 })}"/>
-${restart(t)}
 <path d="${well}" fill="${t.floor}" stroke="${t.edge}"/>
 <g clip-path="url(#well)"><rect width="${W}" height="${H}" fill="${t.floor}"/>
 ${pools}

@@ -1,10 +1,8 @@
 <p align="center">
-  <a href="https://kaushrajesh.com/keyboard/" title="Opens a replay on kaushrajesh.com">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/board-dark.svg">
-      <img src="assets/board-light.svg" width="860" alt="My Halo65 HE types a greeting while a light runs around its case. The marked keys read Vinskal, UIUC and climb. This link opens a replay.">
-    </picture>
-  </a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/board-dark.svg">
+    <img src="assets/board-light.svg" width="860" alt="My Halo65 HE types a greeting while a light runs around its case. The marked keys read Vinskal, UIUC and climb.">
+  </picture>
 </p>
 
 I'm a senior studying cognitive science and cs at the university of illinois urbana-champaign. I graduate in May and am currently working on side projects and developing agentically.
