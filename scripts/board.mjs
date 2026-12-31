@@ -36,12 +36,13 @@ const WORN = {
 const U = 49
 const W = 860, H = 478
 const CASE = { x: 19, y: 144, w: 822, h: 308, r: 24 }
+const RESTART = { x: 823, y: 89, r: 18 }
 const WELL = { x: CASE.x + 19, y: CASE.y + 41 }
 
 // https://github.com/Kaush10/kaush10.github.io/blob/4f0ffd0/src/components/horizon/horizon-optics.ts
 const DRIFT = ['#dd5a33', '#e66c35', '#ee7b3c', '#f48942', '#fb9a49', '#fdbc78', '#fce8c7', '#fdbc78', '#fb9a49', '#f48942', '#ee7b3c', '#e66c35']
 const BONE = '#eeeeea', MIDNIGHT = '#090810'
-const DRIFTS = 10.8, ORBITS = 17
+const DRIFTS = 10.8
 const shade = (k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(BONE.slice(i, i + 2), 16) * (1 - k) + parseInt(MIDNIGHT.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')
 
 const themes = {
@@ -51,7 +52,7 @@ const themes = {
     floor: '#4a3f3a', catch: '#fff', catchOpacity: 0.35, sheen: 0.95, dusk: 0.06, shadow: 0.2,
     wall: { top: shade(0), side: shade(0.12), low: shade(0.24) }, face: [shade(0.01), '#fbfaf7', shade(0)], rim: '#fff',
     legend: '#33302c', marker: '#141413', label: '#141413',
-    lamp: '#e66c35', ring: '#fb9a49', spot: '#dd5a33', halo: 0.4,
+    lamp: '#e66c35', ring: { track: '#fb9a49', trail: '#dd5a33', amber: '#f48942', tip: '#fb9a49', full: '#f48942', dim: 0.32 },
   },
   dark: {
     ink: '#f4f3ef', caret: '#fb9a49',
@@ -59,7 +60,7 @@ const themes = {
     floor: '#140c09', catch: '#fff', catchOpacity: 0.12, sheen: 0.42, dusk: 0.05, shadow: 0,
     wall: { top: shade(0.3), side: shade(0.46), low: shade(0.58) }, face: [shade(0.18), shade(0.08), shade(0.17)], rim: shade(0.02),
     legend: '#33302c', marker: MIDNIGHT, label: MIDNIGHT,
-    lamp: '#fb9a49', ring: '#dd5a33', spot: '#fdbc78', halo: 0.5,
+    lamp: '#fb9a49', ring: { track: '#dd5a33', trail: '#ee7b3c', amber: '#fdbc78', tip: '#fce8c7', full: '#fdbc78', dim: 0.38 },
   },
 }
 
@@ -115,6 +116,22 @@ animate('caret', carets.map(({ at, text }) => `${pct(at)}{transform:translateX($
 const turns = carets.map(({ at, text }) => ({ at, y: -place(text).y })).filter(({ y }, i, all) => i && y !== all[i - 1].y)
 animate('page', ['0%,to{transform:none}', ...turns.map(({ at, y }) => `${pct(at)}{transform:translateY(${-LEAD - y}px)}${pct(at + 0.08)}{transform:translateY(${y}px)}`)])
 
+const RING = { x: CASE.x - 1.5, y: CASE.y - 1.5, w: CASE.w + 3, h: CASE.h + 3, r: CASE.r + 1.5 }
+const TOP = RING.x + RING.w / 2
+const LAP = Math.ceil(2 * (RING.w + RING.h) - (8 - 2 * Math.PI) * RING.r)
+const ringed = `M${TOP} ${RING.y}h${RING.w / 2 - RING.r}a${RING.r} ${RING.r} 0 0 1 ${RING.r} ${RING.r}v${RING.h - 2 * RING.r}a${RING.r} ${RING.r} 0 0 1 ${-RING.r} ${RING.r}h${2 * RING.r - RING.w}a${RING.r} ${RING.r} 0 0 1 ${-RING.r} ${-RING.r}v${2 * RING.r - RING.h}a${RING.r} ${RING.r} 0 0 1 ${RING.r} ${-RING.r}z`
+const marks = beats.flatMap(({ typed }, i) => [cells.find(({ at }) => at > (beats[i - 1]?.gone ?? 0)).at, typed])
+const [SET_OUT, HOME, LEAVE] = [marks[0], marks.at(-1), beats.at(-1).gone]
+const covered = (at) => (at > SET_OUT ? 0.6 * cells.filter((cell) => cell.at <= at).length / cells.length + 0.4 * (at - SET_OUT) / (HOME - SET_OUT) : 0)
+const paces = marks.slice(1).map((at, i) => (covered(at) - covered(marks[i])) / (at - marks[i]))
+const speeds = marks.map((_, i) => (paces[i - 1] && paces[i] ? 2 / (1 / paces[i - 1] + 1 / paces[i]) : 0))
+animate('lap', [`0%,to{stroke-dashoffset:${LAP}}`, ...marks.map((at, i) => {
+  const ease = paces[i] ? `;animation-timing-function:cubic-bezier(.333,${n(speeds[i] / paces[i] / 3, 3)},.667,${n(1 - speeds[i + 1] / paces[i] / 3, 3)})` : ''
+  return `${pct(at)}{stroke-dashoffset:${n(LAP * (1 - covered(at)), 1)}${ease}}`
+}), `${pct(LEAVE + 0.7)}{stroke-dashoffset:0}`], '.lap')
+animate('full', [`0%,${pct(HOME - 0.5)},to{opacity:0}`, `${pct(HOME)},${pct(LEAVE + 0.7)}{opacity:1}`], '.full')
+animate('run', [`0%,${pct(LEAVE)}{opacity:1}`, `${pct(LEAVE + 0.7)},to{opacity:0}`], '.run')
+
 /* The caps. One drawing per width, reused for every key of that width. */
 
 const cap = (t, units) => {
@@ -164,6 +181,12 @@ const legend = (t, code, stock, units, label) => {
   return stock.length === 1
     ? `<path fill="${t.legend}" d="${outline(sans, stock.toUpperCase(), 10.5, 20, 13.5)}"/>`
     : `<path fill="${t.legend}" d="${outline(sans, stock, 10, 18, 10)}"/>`
+}
+
+const restart = (t) => {
+  const { x, y, r } = RESTART, arc = 7.5
+  const [from, to] = [200, 128].map((deg) => [n(x + arc * Math.cos((deg * Math.PI) / 180)), n(y - arc * Math.sin((deg * Math.PI) / 180))])
+  return `<g id="restart" fill="none" stroke="${t.ink}" stroke-linecap="round" stroke-linejoin="round"><circle cx="${x}" cy="${y}" r="${r - 0.5}" stroke-opacity=".28"/><path stroke-width="1.75" stroke-opacity=".78" d="M${from.join(' ')}A${arc} ${arc} 0 1 0 ${to.join(' ')}M${to[0]} ${n(to[1] - 4.4)}V${to[1]}h4.4"/></g>`
 }
 
 const slug = (code) => `k${/^[a-z]+$/i.test(code) ? code : code.charCodeAt(0)}`
@@ -227,23 +250,27 @@ const draw = (t, motion) => {
   const { pools, glows, caps } = board(t, motion)
   const widths = [...new Set(ROWS.flat().filter(([code]) => code).map((k) => k[2]))]
   const { x, y, w, h, r } = CASE
-  const spots = [[x + w * 0.2, y], [x + w, y + h * 0.35], [x + w * 0.75, y + h], [x, y + h * 0.7]]
-  const ring = (wide) => `<g fill="none" stroke-width="${wide}"><use href="#ring" stroke="${t.ring}"/>${spots.map((_, i) => `<use href="#ring" class="spot s${i}" stroke="url(#s${i})"/>`).join('')}</g>`
+  const tail = (paint, count, longest, solid) => `<g stroke="url(#${paint})" stroke-opacity="${n(solid)}">${Array.from({ length: count }, (_, i) => {
+    const k = (i + 1) / count, start = n(LAP - 8 - (longest - 8) * k ** 1.7, 0)
+    return `<use href="#ring" stroke-dasharray="0 ${start} ${n(LAP - 7 * k, 0) - start} 9999"/>`
+  }).join('')}</g>`
+  const trail = (id, amber, tip) => `<g id="${id}"><use href="#ring" stroke="url(#trail-ink)" stroke-dasharray="${LAP - 7} 9999"/>${tail('amber-ink', amber, 340, 1.5 / amber)}${tail('tip-ink', tip, 110, 1.8 / tip)}</g>`
+  const ring = (wide, id) => `<g fill="none" stroke-width="${wide}"><use href="#ring" stroke="${t.ring.track}" opacity="${t.ring.dim}"/><g class="run"><use href="#${id}" class="lap"/><use href="#ring" class="full" stroke="${t.ring.full}"/></g></g>`
   // The frame reaches up between Fn and the arrows, so the well has a notch there.
   const a = WELL.x - 2, b = WELL.x + 16 * U + 2, c = WELL.y - 2, d = WELL.y + 5 * U + 2, gap = WELL.x + 12.5 * U
   const well = `M${a + 6} ${c}H${b - 6}Q${b} ${c} ${b} ${c + 6}V${d - 6}Q${b} ${d} ${b - 6} ${d}H${gap + U / 2 + 3}Q${gap + U / 2 - 1} ${d} ${gap + U / 2 - 1} ${d - 4}V${d - U + 3}Q${gap + U / 2 - 1} ${d - U - 1} ${gap + U / 2 - 5} ${d - U - 1}H${gap + 5}Q${gap + 1} ${d - U - 1} ${gap + 1} ${d - U + 3}V${d - 4}Q${gap + 1} ${d} ${gap - 3} ${d}H${a + 6}Q${a} ${d} ${a} ${d - 6}V${c + 6}Q${a} ${c} ${a + 6} ${c}Z`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>${title}</title>
 <style>
 stop:not([stop-color]){stop-color:currentColor}[href^="#skirt"]{fill-opacity:.26}
-.later,.glow,.lit,.spot{opacity:0}.lit.first,.s0{opacity:1}g.glow,g.lit{mix-blend-mode:soft-light}
+.later,.glow,.lit{opacity:0}.lit.first{opacity:1}g.glow,g.lit{mix-blend-mode:soft-light}
+@media (prefers-reduced-motion:reduce){#restart{display:none}}
 ${DRIFT.map((color, i) => `.p${i}{color:${color};animation-delay:${n(-i * DRIFTS / DRIFT.length)}s}`).join('')}
-${spots.map((_, i) => `.s${i}{animation-delay:${n(-i * ORBITS / spots.length)}s}`).join('')}
 @media (prefers-reduced-motion:no-preference){
 .later{opacity:1}
-.first use,.later use,.glow,.lit,.key,#caret,#page{animation-duration:${n(LOOP)}s;animation-iteration-count:infinite;animation-timing-function:ease-out}
+.first use,.later use,.glow,.lit,.key,.lap,.full,.run,#caret,#page{animation-duration:${n(LOOP)}s;animation-iteration-count:infinite;animation-timing-function:ease-out}
 .first use,.later use,#caret{animation-timing-function:step-end}
 .led{animation-duration:${DRIFTS}s;animation-iteration-count:infinite;animation-timing-function:linear}
-.spot{animation-duration:${ORBITS}s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+.run,.full{animation-timing-function:ease-in-out}
 CSS
 }
 </style>
@@ -253,8 +280,9 @@ CSS
 ${DRIFT.map((_, i) => `<radialGradient id="p${i}" class="led p${i}">${stops(SPILL)}</radialGradient><radialGradient id="b${i}" href="#p${i}" cy=".9" r=".62"/>`).join('\n')}
 ${[['sheen', '#fff', t.sheen], ['dusk', MIDNIGHT, t.dusk]].map(([id, color, k]) => `<radialGradient id="${id}" fx=".28" fy=".44">${stops([[0, k, color], [0.3, k * 0.7, color], [0.62, k * 0.25, color], [1, 0, color]])}</radialGradient>`).join('')}
 ${[['glint', 14, 7], ['glint-thumb', 40, 6.5]].map(([id, rx, ry]) => `<g id="${id}"><ellipse cx="2" cy="5" rx="${rx}" ry="${ry + 2}" fill="url(#dusk)"/><ellipse rx="${rx}" ry="${ry}" fill="url(#sheen)"/></g>`).join('')}
-${spots.map(([cx, cy], i) => `<radialGradient id="s${i}" color="${t.spot}" gradientUnits="userSpaceOnUse" cx="${n(cx)}" cy="${n(cy)}" r="330">${stops([[0, 1], [0.5, 0.6], [1, 0]])}</radialGradient>`).join('')}
-<rect id="pool" x="-38" y="-38" width="76" height="76"/><radialGradient id="more" color="#ffb8b3">${stops(SPILL)}</radialGradient><rect id="swell" x="-50" y="-50" width="100" height="100" fill="url(#more)"/><rect id="ring" x="${x - 1.5}" y="${y - 1.5}" width="${w + 3}" height="${h + 3}" rx="${r + 1.5}"/>
+${['trail', 'amber', 'tip'].map((part) => `<radialGradient id="${part}-ink" color="${t.ring[part]}" gradientUnits="userSpaceOnUse" cx="${TOP}" cy="${RING.y}" r="48">${stops([[0, 0], [0.5, 0.5], [1, 1]])}</radialGradient>`).join('')}
+<path id="ring" d="${ringed}"/>${trail('trail', 9, 8)}${trail('haze', 3, 4)}
+<rect id="pool" x="-38" y="-38" width="76" height="76"/><radialGradient id="more" color="#ffb8b3">${stops(SPILL)}</radialGradient><rect id="swell" x="-50" y="-50" width="100" height="100" fill="url(#more)"/>
 <linearGradient id="face"><stop stop-color="${t.face[0]}"/><stop offset=".5" stop-color="${t.face[1]}"/><stop offset="1" stop-color="${t.face[2]}"/></linearGradient>
 <linearGradient id="wall" x2="0" y2="1"><stop stop-color="${t.wall.top}"/><stop offset="1" stop-color="${t.wall.side}"/></linearGradient>
 <linearGradient id="front" x2="0" y2="1"><stop stop-color="${t.wall.side}"/><stop offset="1" stop-color="${t.wall.low}"/></linearGradient>
@@ -267,12 +295,13 @@ ${widths.map((units) => cap(t, units)).join('\n')}
 ${text}
 </g>
 <rect id="caret" y="${BASE - 35}" width="2.5" height="46" rx="1" fill="${t.caret}" transform="translate(${place(written(LINES[0].script)).x + 2} 0)"/>
-<g filter="url(#soft)">${t.shadow ? `<rect x="${x + 6}" y="${y + 16}" width="${w - 12}" height="${h - 6}" rx="${r}" fill="${MIDNIGHT}" opacity="${t.shadow}"/>` : ''}<g opacity="${t.halo}">${ring(7)}</g></g>
-${ring(1.75)}
+<g filter="url(#soft)">${t.shadow ? `<rect x="${x + 6}" y="${y + 16}" width="${w - 12}" height="${h - 6}" rx="${r}" fill="${MIDNIGHT}" opacity="${t.shadow}"/>` : ''}<g opacity=".8">${ring(7, 'haze')}</g></g>
+${ring(1.75, 'trail')}
 <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#case)" stroke="${t.edge}"/>
 <rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="${r - 2}" fill="none" stroke="url(#bevel)" stroke-width="1.5"/>
 <rect x="${x + 28}" y="${y + 18}" width="34" height="5" rx="2.5" fill="${t.lamp}"/>
 <path fill="${t.mark}" d="${outline(sans, 'HALO65-HE', x + w - 28 - sans.getAdvanceWidth('HALO65-HE', 10, { letterSpacing: 0.12 }), y + 24, 10, { letterSpacing: 0.12 })}"/>
+${restart(t)}
 <path d="${well}" fill="${t.floor}" stroke="${t.edge}"/>
 <g clip-path="url(#well)"><rect width="${W}" height="${H}" fill="${t.floor}"/>
 ${pools}
@@ -284,7 +313,6 @@ ${caps}
 }
 
 animate('drift', [...DRIFT, DRIFT[0]].map((color, i) => `${n((i / DRIFT.length) * 100)}%{color:${color}}`), '.led')
-animate('orbit', ['0%,60%,to{opacity:0}', '30%{opacity:1}'], '.spot')
 
 // The first pass collects the key frames; both themes share them.
 for (const [i, [name, theme]] of Object.entries(themes).entries()) {

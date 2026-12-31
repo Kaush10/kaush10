@@ -27,7 +27,7 @@ const read = (theme) => {
     return down.flatMap(({ at }, i) => (i % 2 ? [] : [{ key, at, up: down[i + 1].at }]))
   }).sort((a, b) => a.at - b.at)
   for (const name of Object.keys(tracks)) {
-    const target = { drift: '.led', orbit: '.spot' }[name] ?? (/-(glow|lit)$/.test(name) ? `#${name},#${name}-cap` : `#${name}`)
+    const target = { drift: '.led', lap: '.lap', full: '.full', run: '.run' }[name] ?? (/-(glow|lit)$/.test(name) ? `#${name},#${name}-cap` : `#${name}`)
     assert.ok(svg.includes(`\n${target}{animation-name:${name}}\n`), `${name} runs on ${target}`)
   }
   return { svg, tracks, letters, strokes, loop: parseFloat(svg.match(/animation-duration:([\d.]+)s/)[1]) }
@@ -37,6 +37,7 @@ const value = (track, at) => track.findLast((frame) => frame.at <= at).value
 const seen = ({ letters }, at) => letters.filter(({ track }) => value(track, at) === 'opacity:1')
   .sort((a, b) => a.y - b.y || a.x - b.x).map(({ c }) => c).join('')
 const offset = (track, at) => Number(value(track, at).match(/-?[\d.]+(?=px)/)?.[0] ?? 0)
+const dashed = ({ value }) => Number(value.match(/stroke-dashoffset:([\d.]+)/)[1])
 const bare = (text) => text.replace(/\s/g, '')
 
 const replay = (board) => {
@@ -117,7 +118,7 @@ for (const [theme, board] of Object.entries(boards)) {
     for (const [name, track] of Object.entries(board.tracks)) {
       assert.ok(track.every(({ at }) => at >= 0 && at <= 100), name)
       assert.equal(track[0].at, 0, name)
-      assert.equal(track.at(-1).value, track[0].value, name)
+      if (name !== 'run') assert.equal(track.at(-1).value, track[0].value, name)
     }
   })
 
@@ -129,10 +130,70 @@ for (const [theme, board] of Object.entries(boards)) {
     assert.equal([...greeting.matchAll(/href="#g(\d+)"/g)].map(([, code]) => String.fromCodePoint(code)).join(''), bare(LINES[0]))
     const end = board.tracks.caret.findLast(({ at }) => at <= board.tracks['kSpace-lit'].find(({ value }) => value === 'opacity:1').at)
     assert.equal(Number(board.svg.match(/<rect id="caret"[^>]*translate\(([\d.]+) 0\)/)[1]), offset([end], end.at))
-    const clocks = ['#page', '\\.led', '\\.spot'].map((target) => Number(moving.match(new RegExp(`${target}\\{animation-duration:([\\d.]+)s`))?.[1]))
+    const clocks = ['#page', '\\.led'].map((target) => Number(moving.match(new RegExp(`${target}\\{animation-duration:([\\d.]+)s`))?.[1]))
     assert.ok(clocks.every((seconds) => seconds > 0), clocks.join())
-    assert.equal(new Set(clocks).size, 3)
+    assert.equal(new Set(clocks).size, 2)
     assert.ok(new Set(board.tracks.drift.map(({ value }) => value)).size > 5)
+  })
+
+  test(`${theme}: the ring runs clockwise around the case, soft at both ends`, () => {
+    const [, x, y, ...turns] = board.svg.match(/<path id="ring" d="M([\d.]+) ([\d.]+)h([\d.]+)a([\d.]+) [\d.]+ 0 0 1 [\d.]+ [\d.]+v([\d.]+)a.*?h-([\d.]+)a.*?v-([\d.]+)a.*?z"\/>/).map(Number)
+    const [half, radius, side, base, back] = turns
+    assert.deepEqual([x, y, 2 * (half + radius), side + 2 * radius, base, back], [430, 142.5, 825, 311, 2 * half, side])
+    const round = 2 * (base + side) + 2 * Math.PI * radius
+    const empty = dashed(board.tracks.lap[0])
+    assert.ok(empty >= round && empty < round + 1)
+    const [crisp, haze] = ['trail', 'haze'].map((id) => {
+      const trail = board.svg.match(new RegExp(`<g id="${id}">(.*?)</g></g>`))[1]
+      const parts = [...trail.matchAll(/stroke-dasharray="(?:0 (\d+) )?(\d+) 9999"/g)].map(([, from = 0, long]) => [+from, +from + +long])
+      assert.equal(parts[0][0], 0, `${id} stays lit back to the start`)
+      assert.ok(parts.every(([from, to]) => from < to && to <= empty), id)
+      assert.doesNotMatch(trail, /linecap/)
+      return [0, 1].map((end) => new Set(parts.map((part) => part[end])).size)
+    })
+    assert.ok(crisp[0] > 12 && crisp[1] > 5, 'the line thins out behind and is feathered in front')
+    assert.ok(haze[0] > 5 && haze[0] < crisp[0], 'the blurred glow needs fewer steps')
+    for (const part of ['trail', 'amber', 'tip']) assert.match(board.svg, new RegExp(`id="${part}-ink"[^>]*cx="430" cy="142.5"[^>]*><stop offset="0" stop-opacity="0"/>`))
+    const track = [...board.svg.matchAll(/<use href="#ring" stroke="#\w+" opacity="([\d.]+)"\/><g class="run"><use href="#(\w+)" class="lap"\/><use href="#ring" class="full" stroke="#\w+"\/><\/g>/g)]
+    assert.deepEqual(track.map(([, , id]) => id), ['haze', 'trail'])
+    assert.ok(track.every(([, dim]) => dim > 0.2 && dim < 0.5))
+  })
+
+  test(`${theme}: the ring follows the writing, dwells, and leaves without a trace`, () => {
+    const { typed } = replay(board)
+    const { lap, full, run } = board.tracks
+    const last = typed.findIndex(({ text }) => text === LINES.at(-1))
+    const [first, home, erase] = [typed[0].at, typed[last].at, typed[last + 1].at]
+    const running = lap.filter(({ at }) => at >= first && at <= home).map((frame) => ({ at: frame.at, left: dashed(frame) }))
+    assert.equal(running[0].at, first)
+    assert.equal(running[0].left, dashed(lap[0]))
+    assert.deepEqual(running.at(-1), { at: home, left: 0 })
+    const speeds = running.slice(1).map(({ at, left }, i) => (running[i].left - left) / (at - running[i].at))
+    assert.ok(speeds.every((speed) => speed > 0), 'never stalls or turns back')
+    const [writing, resting] = [0, 1].map((odd) => speeds.filter((_, i) => i % 2 === odd))
+    assert.ok(Math.min(...writing) > Math.max(...resting), 'moves faster while he types')
+    const [lit, dark] = ['opacity:1', 'opacity:0'].map((level) => (track) => track.filter((frame) => frame.value === level).map(({ at }) => at))
+    assert.equal(lit(full)[0], home)
+    assert.ok(home - dark(full)[1] < 3)
+    assert.equal(lit(run).at(-1), erase)
+    const [out, end] = dark(run)
+    assert.equal(end, 100)
+    assert.ok(out > erase + 2 && lit(full).at(-1) >= out && lap.at(-2).at >= out && dashed(lap.at(-2)) === 0, 'rewinds only in the dark')
+    assert.deepEqual([run[0].value, full[0].value], ['opacity:1', 'opacity:0'])
+  })
+
+  test(`${theme}: the restart arrow turns counterclockwise in clear air, and goes when motion does`, () => {
+    const mark = board.svg.match(/<g id="restart"[^>]*>(.*?)<\/g>/)[1]
+    assert.match(mark, /<circle cx="823" cy="89" r="17.5"/)
+    const [, x0, y0, sweep, x1, y1] = mark.match(/M([\d.]+) ([\d.]+)A7.5 7.5 0 1 (\d) ([\d.]+) ([\d.]+)M/).map(Number)
+    assert.equal(sweep, 0)
+    for (const [x, y] of [[x0, y0], [x1, y1]]) assert.ok(Math.abs(Math.hypot(x - 823, y - 89) - 7.5) < 0.02)
+    assert.ok(x0 < 823 && y0 > 89 && x1 < 823 && y1 < 89)
+    const caret = Number(board.svg.match(/<rect id="caret"[^>]*width="([\d.]+)"/)[1])
+    assert.ok(Math.max(...board.tracks.caret.map(({ at }) => offset(board.tracks.caret, at))) + caret <= 823 - 24 - 10)
+    assert.match(board.svg, /@media \(prefers-reduced-motion:reduce\)\{#restart\{display:none\}\}/)
+    assert.equal(board.svg.match(/#restart/g).length, 1)
+    assert.match(board.svg, /^<svg [^>]*width="860" height="478" viewBox="0 0 860 478"/)
   })
 
   test(`${theme}: one small file with nothing to fetch or run`, () => {
@@ -200,4 +261,11 @@ test('a line that starts the one before it is reached by erasing alone', () => {
   assert.deepEqual(texts.slice(full, reached + 1), Array.from({ length: 14 }, (_, i) => 'abcdefghijklmnop'.slice(0, 16 - i)))
   assert.equal(texts[reached + 1], 'abcd')
   assert.deepEqual([...new Set(strokes.filter(({ at }) => at > carets[full].at && at < carets[reached + 1].at).map(({ key }) => key))], ['Backspace'])
+})
+
+test('the board links to its replay and says so, and the website link stays', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  const banner = readme.match(/<a href="https:\/\/kaushrajesh\.com\/keyboard\/" title="[^"]*replay[^"]*">\s*<picture>([^]*?)<\/picture>\s*<\/a>/)[1]
+  assert.match(banner, /alt="[^"]*opens a replay[^"]*"/)
+  assert.match(readme, /<a href="https:\/\/kaushrajesh\.com">website<\/a>/)
 })
