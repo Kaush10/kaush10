@@ -4,14 +4,16 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import opentype from 'opentype.js'
+import { SHIFTED, perform, random, written } from './typing.mjs'
 
 /* What it types. Each line leaves its own key lit while it is read. The first one is also the still frame. */
 
 const LINES = [
-  ["hey, it's kaush.", 'Space'],
-  ["i build vinskal's front end.", 'Tab'],
-  ['i made ridu station in swift.', 'Enter'],
-  ['i build keyboards at thock&co.', 'Backspace'],
+  { script: 'hey im kaush', key: 'Space', hold: 1.8 },
+  { script: 'im a product desigm⌫ner.', key: 'CapsLock', hold: 1.8 },
+  { script: 'ive built vinskal, sot⌫⌫ites for businesses,\nand many tools', key: 'Tab', hold: 2.4 },
+  { script: 'right now im working on unreleased\nios projects and other experimebts⌫⌫⌫nts but,', key: 'Enter', hold: 2.6 },
+  { script: 'im open to work after⌫⌫⌫⌫⌫once I graduate\nin may (2027)', key: 'ControlLeft', hold: 4 },
 ]
 
 /* The board. [code, stock legend, width in units, what is written in where the stock name is blacked out] */
@@ -24,30 +26,46 @@ const ROWS = [
   [['ControlLeft', '', 1.25, 'uiuc'], ['MetaLeft', '', 1.25, 'steam'], ['AltLeft', '', 1.25, 'climb'], ['Space', '', 6.25, 'kaushrajesh.com'],
     ['AltRight', '', 1.25, 'chicago'], ['Fn', 'Fn', 1.25], [null, '', 0.5], ['Left', '', 1], ['Down', '', 1], ['Right', '', 1]],
 ]
-const SHIFTED = Object.fromEntries([...'1234567890-=[]\\;\',./'].map((c, i) => [c, '!@#$%^&*()_+{}|:"<>?'[i]]))
-const UNSHIFTED = Object.fromEntries(Object.entries(SHIFTED).map(([k, v]) => [v, k]))
 
 const U = 49
-const W = 860, H = 430
-const CASE = { x: 19, y: 96, w: 822, h: 308, r: 24 }
+const W = 860, H = 478
+const CASE = { x: 19, y: 144, w: 822, h: 308, r: 24 }
 const WELL = { x: CASE.x + 19, y: CASE.y + 41 }
+
+// https://github.com/Kaush10/kaush10.github.io/blob/4f0ffd0/src/components/horizon/horizon-optics.ts
+const BONE = '#eeeeea', MIDNIGHT = '#090810', GLINT = '#d9f9ff'
+const DOME = {
+  arc: { y: 346, radius: 758, depth: 270, inside: 190, turn: 1 },
+  plume: [[0, '#fbf1e2'], [0.069, '#faedda'], [0.124, '#f9e4c5'], [0.179, '#f5d8a7'], [0.233, '#f6cb91'], [0.288, '#f5bc80'], [0.342, '#f6b06e'], [0.397, '#f5a265'], [0.452, '#eb935e'], [0.507, '#e78959'],
+    [0.562, '#e07d5a'], [0.616, '#d8725c'], [0.671, '#d0746a'], [0.725, '#d28480'], [0.78, '#d39997'], [0.835, '#d8b3b8'], [0.89, '#e3cfd0'], [0.945, '#ece2e1'], [1, BONE]],
+  body: [[0, '#2b5f8c'], [0.04, '#1f476e'], [0.09, '#1a365e'], [0.213, '#0d1a37'], [0.34, '#041125'], [0.463, '#060c19'], [0.587, '#070a12'], [0.713, MIDNIGHT]],
+}
+const HANGING = {
+  arc: { y: 242, radius: 2400, depth: 270, inside: 190, turn: -1 },
+  plume: [[0, '#fdf8ee'], [0.031, '#fbf4e4'], [0.085, '#fce8c7'], [0.139, '#fbdea9'], [0.193, '#fccf90'], [0.247, '#fdbc78'], [0.301, '#fcab5c'], [0.355, '#fb9a49'], [0.408, '#f48942'], [0.462, '#ee7b3c'],
+    [0.516, '#e66c35'], [0.57, '#dd5a33'], [0.624, '#d05339'], [0.678, '#c95447'], [0.731, '#c46460'], [0.785, '#c67e7f'], [0.839, '#d09ba2'], [0.893, '#dabdc0'], [0.947, '#e3dbdb'], [1, BONE]],
+  body: [[0, '#2f6a98'], [0.051, '#1f4f78'], [0.173, '#0d284a'], [0.297, '#001327'], [0.42, '#060c1d'], [0.667, '#080a14'], [1, MIDNIGHT]],
+}
+const shade = (k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(BONE.slice(i, i + 2), 16) * (1 - k) + parseInt(MIDNIGHT.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')
+
+const ember = (row) => (row < 3 ? ['#1f476e', '#2b5f8c'] : ['#e66c35', '#fb9a49'])
 
 const themes = {
   light: {
-    ink: '#1F2328', caret: '#2FA58E',
-    case: ['#E9EAEE', '#D3D5DB', '#BFC2CA'], edge: '#A3A7B1', bevel: '#FFFFFF', bevelLow: '#9DA1AB', mark: '#8A8E99',
-    floor: ['#77748F', '#5F5C7C', '#6E6699', '#5F5C7C', '#77748F'], catch: '#FFFFFF', catchOpacity: 0.35, halo: '#8F84E8', haloOpacity: 0.34, shadow: 0.22,
-    wall: { top: '#F1F0EC', side: '#D5D4D0', low: '#BDBCB9' }, face: ['#EDECE8', '#FBFAF7', '#EFEEEA'], rim: '#FFFFFF',
-    legend: '#3B3D42', marker: '#141416', label: '#17181B',
-    lamp: '#6D5CFF', flash: '#7C6CFF', lit: '#3FD0B0',
+    ink: '#141413', caret: '#e66c35',
+    case: [shade(0), shade(0.07), shade(0.17)], edge: shade(0.32), bevel: '#fff', bevelLow: shade(0.36), mark: '#7f7e79',
+    sky: DOME, night: BONE, catch: '#fff', catchOpacity: 0.35, haloOpacity: 0.55, shadow: 0.2,
+    skirt: 0.78, wall: { top: shade(0), side: shade(0.12), low: shade(0.24) }, face: [shade(0.01), '#fbfaf7', shade(0)], rim: '#fff',
+    legend: '#33302c', marker: '#141413', label: '#141413',
+    lamp: '#e66c35', flash: ember, lit: ember,
   },
   dark: {
-    ink: '#F0F6FC', caret: '#7BE0CB',
-    case: ['#4A4C58', '#373944', '#292A34'], edge: '#1B1C24', bevel: '#7D8093', bevelLow: '#15161D', mark: '#8D90A3',
-    floor: ['#3B49E8', '#4A2FD8', '#8C4DFF', '#5A35EE', '#3148D6'], catch: '#8F74FF', catchOpacity: 0.45, halo: '#6A4DFF', haloOpacity: 0.75, shadow: 0,
-    wall: { top: '#8A8CA0', side: '#656482', low: '#4B4684' }, face: ['#A6A9B8', '#C3C5D1', '#A9ACBB'], rim: '#DDDFE8',
-    legend: '#262833', marker: '#0C0C12', label: '#0B0C12',
-    lamp: '#8A6CFF', flash: '#C4B8FF', lit: '#6FF5D8',
+    ink: '#f4f3ef', caret: '#fb9a49',
+    case: [shade(0.76), shade(0.85), shade(0.93)], edge: MIDNIGHT, bevel: '#8e8d89', bevelLow: MIDNIGHT, mark: '#8e8d89',
+    sky: HANGING, night: MIDNIGHT, catch: '#fce8c7', catchOpacity: 0.3, haloOpacity: 0.8, shadow: 0,
+    skirt: 0.7, wall: { top: shade(0.42), side: shade(0.6), low: shade(0.72) }, face: [shade(0.29), shade(0.17), shade(0.28)], rim: shade(0.08),
+    legend: '#33302c', marker: MIDNIGHT, label: MIDNIGHT,
+    lamp: '#fb9a49', flash: () => ['#fdf8ee', '#fb9a49'], lit: () => [GLINT, '#fdbc78'],
   },
 }
 
@@ -57,37 +75,25 @@ const require = createRequire(import.meta.url)
 const font = (file) => opentype.parse(new Uint8Array(readFileSync(require.resolve(`@fontsource/${file}.woff`))).buffer)
 const serif = font('eb-garamond/files/eb-garamond-latin-400-normal')
 const sans = font('geist-sans/files/geist-sans-latin-500-normal')
-// The path optimizer in opentype.js 2.0.2 drops the last corner of some glyphs, such as the lower bar of =.
-const outline = (face, string, x, y, size, options) => face.getPath(string, x, y, size, options).toPathData({ decimalPlaces: 2, optimize: false, flipY: false })
 const n = (v) => +v.toFixed(2)
+const outline = (face, string, x, y, size, options) => {
+  let at = [0, 0]
+  return face.getPath(string, x, y, size, options).commands.map(({ type, ...p }) => {
+    if (type === 'Z') return 'z'
+    const points = [[p.x1, p.y1], [p.x2, p.y2], [p.x, p.y]].filter(([a]) => a !== undefined).map((point) => point.map(n))
+    const from = type === 'M' ? [0, 0] : at
+    const moves = points.flatMap(([a, b]) => [n(a - from[0]), n(b - from[1])])
+    at = points.at(-1)
+    if (type === 'L' && !moves.some(Boolean)) return ''
+    return (type === 'M' ? type : type.toLowerCase()) + moves.join(' ').replace(/(^|[ -])0\./g, '$1.').replaceAll(' -', '-')
+  }).join('')
+}
 
 /* The clock. One loop, shared by every letter and key, so a letter lands on the frame its key goes down. */
 
-const random = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
-const jitter = random(65)
-const HOLD = 1.9, GAP = 0.45
-const presses = {}
-const press = (code, at) => (presses[code] ??= []).push(at)
-const lines = LINES.map(([text, key]) => ({ text, key, times: [] }))
-
-// Line one is already on screen when the loop starts, and it is typed again at the very end.
-let now = HOLD - 0.35
-for (const line of [...lines.slice(1), lines[0]]) {
-  press('Enter', now)
-  line.before = now + 0.06
-  now += GAP
-  for (const [i, c] of [...line.text].entries()) {
-    now += 0.062 + jitter() * 0.055 + (line.text[i - 1] === ' ' ? 0.045 : 0) + (UNSHIFTED[c] ? 0.12 : 0)
-    if (UNSHIFTED[c]) press('ShiftLeft', now - 0.09)
-    press(c === ' ' ? 'Space' : UNSHIFTED[c] ?? c, now)
-    line.times.push(now)
-  }
-  line.typed = now
-  now += line === lines[0] ? 0.35 : HOLD
-}
-const LOOP = now
+const { loop: LOOP, strokes, cells, carets, beats } = perform(LINES)
+const presses = Object.groupBy(strokes, ({ key }) => key)
 const pct = (t) => `${n((t / LOOP) * 100)}%`
-lines.forEach((line, i) => { line.gone = i ? (lines[i + 1] ?? lines[0]).before : lines[1].before })
 
 const css = []
 const animate = (id, frames) => {
@@ -97,29 +103,22 @@ const animate = (id, frames) => {
 
 /* The line above the board. */
 
-const SIZE = 50, BASE = 62, LEFT = CASE.x + 3
-const written = lines.map((line, i) => {
-  const glyphs = [...line.text].map((c, k) => {
-    const x = LEFT + serif.getAdvanceWidth(line.text.slice(0, k), SIZE)
-    line.stops = [...(line.stops ?? []), x + serif.getAdvanceWidth(c, SIZE)]
-    if (c === ' ') return ''
-    const id = `t${i}-${k}`
-    animate(id, i
-      ? [`0%,${pct(line.times[k] - 0.001)}{opacity:0}`, `${pct(line.times[k])},${pct(line.gone)}{opacity:1}`, `${pct(line.gone + 0.001)},to{opacity:0}`]
-      : [`0%,${pct(line.gone)}{opacity:1}`, `${pct(line.gone + 0.001)},${pct(line.times[k] - 0.001)}{opacity:0}`, `${pct(line.times[k])},to{opacity:1}`])
-    return `<use id="${id}" href="#g${c.charCodeAt(0)}" x="${n(x)}"/>`
-  }).join('')
-  return `<g class="${i ? 'later' : 'first'}">${glyphs}</g>`
-}).join('\n')
-const letters = [...new Set(lines.flatMap((line) => [...line.text]))].filter((c) => c !== ' ')
-  .map((c) => `<path id="g${c.charCodeAt(0)}" d="${outline(serif, c, 0, BASE, SIZE)}"/>`).join('')
-
-const caretAt = [[0, lines[0].stops.at(-1)]]
-for (const line of [...lines.slice(1), lines[0]]) {
-  caretAt.push([line.before, LEFT - 2])
-  line.times.forEach((t, k) => caretAt.push([t, line.stops[k]]))
+const SIZE = 50, LEAD = 48, BASE = 62 + LEAD, LEFT = CASE.x + 3
+const place = (text) => {
+  const rows = text.split('\n')
+  return { x: n(LEFT + serif.getAdvanceWidth(rows.at(-1), SIZE)), y: (rows.length - 1) * LEAD }
 }
-animate('caret', caretAt.map(([t, x]) => `${pct(t)}{transform:translateX(${n(x)}px)}`))
+const text = [false, true].map((later) => `<g class="${later ? 'later' : 'first'}">${cells.map(({ c, text, at, gone }, i) => {
+  if (/\s/.test(c) || later !== at < gone) return ''
+  const { x, y } = place(text)
+  animate(`t${i}`, [`${later ? '0%,' : ''}${pct(gone)}{opacity:0}`, `${later ? '' : '0%,'}${pct(at)}{opacity:1}`])
+  return `<use id="t${i}" href="#g${c.codePointAt(0)}" x="${n(x - serif.getAdvanceWidth(c, SIZE))}"${y ? ` y="${y}"` : ''}/>`
+}).join('')}</g>`).join('\n')
+const letters = [...new Set(cells.map(({ c }) => c))].filter((c) => !/\s/.test(c))
+  .map((c) => `<path id="g${c.codePointAt(0)}" d="${outline(serif, c, 0, BASE, SIZE)}"/>`).join('')
+animate('caret', carets.map(({ at, text }) => `${pct(at)}{transform:translateX(${n(place(text).x + 2)}px)}`))
+const turns = carets.map(({ at, text }) => ({ at, y: -place(text).y })).filter(({ y }, i, all) => i && y !== all[i - 1].y)
+animate('page', ['0%,to{transform:none}', ...turns.map(({ at, y }) => `${pct(at)}{transform:translateY(${-LEAD - y}px)}${pct(at + 0.08)}{transform:translateY(${y}px)}`)])
 
 /* The caps. One drawing per width, reused for every key of that width. */
 
@@ -127,7 +126,7 @@ const cap = (t, units) => {
   const w = units * U - 3, h = U - 3
   const [l, r, top, low] = [6, w - 6, 4, h - 9]
   return `<g id="cap-${units * 100}"><clipPath id="clip-${units * 100}"><rect width="${w}" height="${h}" rx="5.5"/></clipPath>
-<g clip-path="url(#clip-${units * 100})"><rect width="${w}" height="${h}" fill="url(#wall)"/><path fill="${t.wall.top}" d="M0 0H${w}L${r - 3} ${top + 3}H${l + 3}Z"/><path fill="url(#front)" d="M0 ${h}H${w}L${r - 2} ${low - 2}H${l + 2}Z"/><rect x=".75" y=".75" width="${w - 1.5}" height="${h - 1.5}" rx="5" fill="none" stroke="${t.catch}" stroke-width="1.5" stroke-opacity="${t.catchOpacity}"/></g>
+<g clip-path="url(#clip-${units * 100})" opacity="${t.skirt}"><rect width="${w}" height="${h}" fill="url(#wall)"/><path fill="${t.wall.top}" d="M0 0H${w}L${r - 3} ${top + 3}H${l + 3}Z"/><path fill="url(#front)" d="M0 ${h}H${w}L${r - 2} ${low - 2}H${l + 2}Z"/><rect x=".75" y=".75" width="${w - 1.5}" height="${h - 1.5}" rx="5" fill="none" stroke="${t.catch}" stroke-width="1.5" stroke-opacity="${t.catchOpacity}"/></g>
 <rect x="${l}" y="${top}" width="${r - l}" height="${low - top}" rx="5" fill="url(#face)"/><path d="M${l + 5} ${top + 0.5}H${r - 5}" stroke="${t.rim}" stroke-linecap="round"/></g>`
 }
 
@@ -175,16 +174,17 @@ const legend = (t, code, stock, units, label) => {
 const slug = (code) => `k${/^[a-z]+$/i.test(code) ? code : code.charCodeAt(0)}`
 
 /** Key frames for a set of presses. A key that goes down again before it settles starts over from the top. */
-const pulses = (times, down, up, held, fade) => {
-  const at = [...times].sort((a, b) => a - b)
-  const frames = [`0%,to{${up}}`]
-  at.forEach((t, i) => {
-    const next = at[i + 1] ?? Infinity
-    if (t - 0.012 > (at[i - 1] ?? -1) + held + fade) frames.push(`${pct(t - 0.012)}{${up}}`)
-    frames.push(`${pct(t)},${pct(t + held)}{${down}}`)
-    if (t + held + fade < next - 0.012) frames.push(`${pct(t + held + fade)}{${up}}`)
+const pulses = (list, style, fade) => {
+  const levels = { 0: ['0%', 'to'], 1: [] }
+  list.forEach(({ at, up }, i) => {
+    const next = (list[i + 1]?.at ?? Infinity) - 0.012
+    const lift = Math.min(up, next - 0.035)
+    const rest = Math.min(lift + fade, next)
+    if (!i || at - 0.012 > list[i - 1].up + fade) levels[0].push(pct(at - 0.012))
+    levels[1].push(pct(at), pct(lift))
+    ;(levels[n(1 - (rest - lift) / fade)] ??= []).push(pct(rest))
   })
-  return frames
+  return Object.entries(levels).map(([level, at]) => `${at}{${style(+level)}}`)
 }
 
 const board = (t, motion) => {
@@ -196,18 +196,18 @@ const board = (t, motion) => {
       x += units * U
       if (!code) continue
       const id = slug(code), y = WELL.y + r * U, w = units * U
-      const owner = lines.find((line) => line.key === code)
+      const line = LINES.findIndex((line) => line.key === code), owner = beats[line]
       if (owner) {
-        glows.push(`<g id="${id}-lit" class="lit${owner === lines[0] ? ' first' : ''}" fill="${t.lit}">${[[10, 0.22], [6, 0.35], [2, 1]].map(([by, o]) => `<rect x="${n(left - by)}" y="${y - by}" width="${w + by * 2}" height="${U + by * 2}" rx="${by + 6}" opacity="${o}"/>`).join('')}</g>`)
-        if (motion) animate(`${id}-lit`, owner === lines[0]
-          ? [`0%,${pct(owner.gone - 0.1)}{opacity:1}`, `${pct(owner.gone + 0.15)},${pct(owner.typed)}{opacity:0}`, `${pct(owner.typed + 0.2)},to{opacity:1}`]
-          : [`0%,${pct(owner.typed)}{opacity:0}`, `${pct(owner.typed + 0.2)},${pct(owner.gone - 0.1)}{opacity:1}`, `${pct(owner.gone + 0.15)},to{opacity:0}`])
+        glows.push(`<g id="${id}-lit" class="lit${line ? '' : ' first'}">${[[10, 0.22, 1], [6, 0.35, 1], [2, 1, 0]].map(([by, o, tone]) => `<rect x="${n(left - by)}" y="${y - by}" width="${w + by * 2}" height="${U + by * 2}" rx="${by + 6}" fill="${t.lit(r)[tone]}" opacity="${o}"/>`).join('')}</g>`)
+        if (motion) animate(`${id}-lit`, line === 0
+          ? [`0%,${pct(owner.gone)}{opacity:1}`, `${pct(owner.gone + 0.15)},${pct(owner.typed)}{opacity:0}`, `${pct(owner.typed + 0.2)},to{opacity:1}`]
+          : [`0%,${pct(owner.typed)}{opacity:0}`, `${pct(owner.typed + 0.2)},${pct(owner.gone)}{opacity:1}`, `${pct(owner.gone + 0.15)},to{opacity:0}`])
       }
       if (presses[code]) {
-        glows.push(`<rect id="${id}-glow" class="glow" x="${n(left - 1)}" y="${y - 1}" width="${w + 2}" height="${U + 2}" rx="8" fill="${t.flash}"/>`)
+        glows.push(`<g id="${id}-glow" class="glow">${[[9, 0.35, 1], [5, 0.7, 1], [1.5, 1, 0]].map(([by, o, tone]) => `<rect x="${n(left - by)}" y="${n(y - by)}" width="${w + by * 2}" height="${U + by * 2}" rx="${by + 6}" fill="${t.flash(r)[tone]}" opacity="${o}"/>`).join('')}</g>`)
         if (motion) {
-          animate(`${id}-glow`, pulses(presses[code], 'opacity:1', 'opacity:0', 0.05, 0.42))
-          animate(id, pulses(presses[code], 'transform:translateY(2.5px)', 'transform:none', 0.05, 0.07))
+          animate(`${id}-glow`, pulses(presses[code], (down) => `opacity:${down}`, 0.42))
+          animate(id, pulses(presses[code], (down) => `transform:${down ? `translateY(${n(down * 2.5)}px)` : 'none'}`, 0.045))
         }
       }
       caps.push(`<g transform="translate(${n(left + 1.5)} ${y + 1.5})"><g${presses[code] ? ` id="${id}" class="key"` : ''}><use href="#cap-${units * 100}"/>${legend(t, code, stock, units, label)}</g></g>`)
@@ -216,7 +216,14 @@ const board = (t, motion) => {
   return { glows: glows.join('\n'), caps: caps.join('\n') }
 }
 
-const title = `A silver Halo65 keyboard typing: ${LINES.map(([text]) => text).join(' ')} The modifier names are blacked out, with new ones written in: ${ROWS.flat().map((k) => k[3]).filter(Boolean).join(', ')}.`.replaceAll('&', '&amp;')
+const title = `A silver Halo65 keyboard typing: ${LINES.map(({ script }) => written(script).replace('\n', ' ')).join(' / ')}. The modifier names are blacked out, with new ones written in: ${ROWS.flat().map((k) => k[3]).filter(Boolean).join(', ')}.`.replaceAll('&', '&amp;')
+
+const horizon = ({ sky: { plume, body, arc: { y, radius, depth, inside, turn } }, night }) => {
+  const far = radius + depth
+  const stop = (at, hex, solid = 1) => `<stop offset="${+(at / far).toFixed(4)}" stop-color="${hex}"${solid < 1 ? ` stop-opacity="${n(solid)}"` : ''}/>`
+  const fade = (t) => (night === BONE ? 1 : Math.min(1, (1 - t) / 0.3))
+  return `<radialGradient id="horizon" gradientUnits="userSpaceOnUse" cx="${W / 2}" cy="${y + turn * radius}" r="${far}">${body.map(([t, hex]) => stop(radius - t * inside, hex)).reverse().join('')}${stop(radius + 0.8, GLINT)}${plume.slice(1).map(([t, hex]) => stop(radius + t * depth, hex, fade(t))).join('')}</radialGradient>`
+}
 
 const draw = (t, motion) => {
   const { glows, caps } = board(t, motion)
@@ -230,7 +237,7 @@ const draw = (t, motion) => {
 .later,.glow,.lit{opacity:0}.lit.first{opacity:1}
 @media (prefers-reduced-motion:no-preference){
 .later{opacity:1}
-.first use,.later use,.glow,.lit,.key,#caret{animation-duration:${n(LOOP)}s;animation-iteration-count:infinite;animation-timing-function:linear}
+.first use,.later use,.glow,.lit,.key,#caret,#page{animation-duration:${n(LOOP)}s;animation-iteration-count:infinite;animation-timing-function:ease-out}
 .first use,.later use,#caret{animation-timing-function:step-end}
 CSS
 }
@@ -238,7 +245,7 @@ CSS
 <defs>
 <linearGradient id="case" x2=".25" y2="1"><stop stop-color="${t.case[0]}"/><stop offset=".45" stop-color="${t.case[1]}"/><stop offset="1" stop-color="${t.case[2]}"/></linearGradient>
 <linearGradient id="bevel" x2="0" y2="1"><stop stop-color="${t.bevel}"/><stop offset=".5" stop-color="${t.bevel}" stop-opacity=".25"/><stop offset="1" stop-color="${t.bevelLow}"/></linearGradient>
-<linearGradient id="floor" x2="1" y2=".35">${t.floor.map((c, i) => `<stop offset="${i / 4}" stop-color="${c}"/>`).join('')}</linearGradient>
+${horizon(t)}
 <linearGradient id="face"><stop stop-color="${t.face[0]}"/><stop offset=".5" stop-color="${t.face[1]}"/><stop offset="1" stop-color="${t.face[2]}"/></linearGradient>
 <linearGradient id="wall" x2="0" y2="1"><stop stop-color="${t.wall.top}"/><stop offset="1" stop-color="${t.wall.side}"/></linearGradient>
 <linearGradient id="front" x2="0" y2="1"><stop stop-color="${t.wall.side}"/><stop offset="1" stop-color="${t.wall.low}"/></linearGradient>
@@ -247,16 +254,16 @@ ${letters}
 <clipPath id="well"><path d="${well}"/></clipPath>
 ${widths.map((units) => cap(t, units)).join('\n')}
 </defs>
-<g fill="${t.ink}">
-${written}
+<g id="page" fill="${t.ink}">
+${text}
 </g>
-<rect id="caret" y="${BASE - 35}" width="2.5" height="46" rx="1" fill="${t.caret}" transform="translate(${n(lines[0].stops.at(-1))} 0)"/>
-<g filter="url(#soft)">${t.shadow ? `<rect x="${x + 6}" y="${y + 16}" width="${w - 12}" height="${h - 6}" rx="${r}" fill="#20222B" opacity="${t.shadow}"/>` : ''}<rect x="${x}" y="${y + 3}" width="${w}" height="${h}" rx="${r}" fill="${t.halo}" opacity="${t.haloOpacity}"/></g>
+<rect id="caret" y="${BASE - 35}" width="2.5" height="46" rx="1" fill="${t.caret}" transform="translate(${place(written(LINES[0].script)).x + 2} 0)"/>
+<g filter="url(#soft)">${t.shadow ? `<rect x="${x + 6}" y="${y + 16}" width="${w - 12}" height="${h - 6}" rx="${r}" fill="${MIDNIGHT}" opacity="${t.shadow}"/>` : ''}<rect x="${x}" y="${y + 3}" width="${w}" height="${h}" rx="${r}" fill="url(#horizon)" opacity="${t.haloOpacity}"/></g>
 <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#case)" stroke="${t.edge}"/>
 <rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="${r - 2}" fill="none" stroke="url(#bevel)" stroke-width="1.5"/>
 <rect x="${x + 28}" y="${y + 18}" width="34" height="5" rx="2.5" fill="${t.lamp}"/>
 <path fill="${t.mark}" d="${outline(sans, 'HALO65-HE', x + w - 28 - sans.getAdvanceWidth('HALO65-HE', 10, { letterSpacing: 0.12 }), y + 24, 10, { letterSpacing: 0.12 })}"/>
-<path d="${well}" fill="url(#floor)" stroke="${t.edge}"/>
+<path d="${well}" fill="${t.night}"/><path d="${well}" fill="url(#horizon)" stroke="${t.edge}"/>
 <g clip-path="url(#well)">
 ${glows}
 </g>
@@ -271,4 +278,4 @@ for (const [i, [name, theme]] of Object.entries(themes).entries()) {
   const file = fileURLToPath(new URL(`../assets/board-${name}.svg`, import.meta.url))
   writeFileSync(file, art.replace('CSS', css.join('\n')))
 }
-console.log(`${n(LOOP)}s loop, ${lines.map((line) => n(line.typed)).join(' ')}`)
+console.log(`${n(LOOP)}s loop, ${beats.map((beat) => n(beat.typed)).join(' ')}`)
