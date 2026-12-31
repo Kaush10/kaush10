@@ -50,15 +50,15 @@ const themes = {
     case: [shade(0), shade(0.07), shade(0.17)], edge: shade(0.32), bevel: '#fff', bevelLow: shade(0.36), mark: '#7f7e79',
     floor: '#4a3f3a', catch: '#fff', catchOpacity: 0.35, sheen: 0.95, dusk: 0.06, shadow: 0.2,
     wall: { top: shade(0), side: shade(0.12), low: shade(0.24) }, face: [shade(0.01), '#fbfaf7', shade(0)], rim: '#fff',
-    wash: [0.42, 0.4, 0.17], legend: '#33302c', marker: '#141413', label: '#141413',
+    legend: '#33302c', marker: '#141413', label: '#141413',
     lamp: '#e66c35', ring: '#fb9a49', spot: '#dd5a33', halo: 0.4,
   },
   dark: {
     ink: '#f4f3ef', caret: '#fb9a49',
     case: [shade(0.76), shade(0.85), shade(0.93)], edge: MIDNIGHT, bevel: '#8e8d89', bevelLow: MIDNIGHT, mark: '#8e8d89',
     floor: '#140c09', catch: '#fff', catchOpacity: 0.12, sheen: 0.42, dusk: 0.05, shadow: 0,
-    wall: { top: shade(0.42), side: shade(0.6), low: shade(0.72) }, face: [shade(0.29), shade(0.17), shade(0.28)], rim: shade(0.08),
-    wash: [0.6, 0.36, 0.24], legend: '#33302c', marker: MIDNIGHT, label: MIDNIGHT,
+    wall: { top: shade(0.3), side: shade(0.46), low: shade(0.58) }, face: [shade(0.18), shade(0.08), shade(0.17)], rim: shade(0.02),
+    legend: '#33302c', marker: MIDNIGHT, label: MIDNIGHT,
     lamp: '#fb9a49', ring: '#dd5a33', spot: '#fdbc78', halo: 0.5,
   },
 }
@@ -120,10 +120,9 @@ animate('page', ['0%,to{transform:none}', ...turns.map(({ at, y }) => `${pct(at)
 const cap = (t, units) => {
   const w = units * U - 3, h = U - 3
   const [l, r, top, low] = [6, w - 6, 4, h - 9]
-  const [skirt, lift, tint] = t.wash
   return `<g id="cap-${units * 100}"><clipPath id="clip-${units * 100}"><rect width="${w}" height="${h}" rx="5.5"/></clipPath>
 <g clip-path="url(#clip-${units * 100})"><rect width="${w}" height="${h}" fill="url(#wall)"/><path fill="${t.wall.top}" d="M0 0H${w}L${r - 3} ${top + 3}H${l + 3}Z"/><path fill="url(#front)" d="M0 ${h}H${w}L${r - 2} ${low - 2}H${l + 2}Z"/><rect x=".75" y=".75" width="${w - 1.5}" height="${h - 1.5}" rx="5" fill="none" stroke="${t.catch}" stroke-width="1.5" stroke-opacity="${t.catchOpacity}"/></g>
-<rect x="${l}" y="${top}" width="${r - l}" height="${low - top}" rx="5" fill="url(#face)"/><path d="M${l + 5} ${top + 0.5}H${r - 5}" stroke="${t.rim}" stroke-linecap="round"/></g><g id="lift-${units * 100}"${units > 3 ? ' opacity=".6"' : ''}><g opacity="${skirt}"><path id="skirt-${units * 100}" fill-rule="evenodd" d="M5.5 1.5H${w - 5.5}Q${w - 1.5} 1.5 ${w - 1.5} 5.5V${h - 5.5}Q${w - 1.5} ${h - 1.5} ${w - 5.5} ${h - 1.5}H5.5Q1.5 ${h - 1.5} 1.5 ${h - 5.5}V5.5Q1.5 1.5 5.5 1.5ZM${l + 5} ${top}Q${l} ${top} ${l} ${top + 5}V${low - 5}Q${l} ${low} ${l + 5} ${low}H${r - 5}Q${r} ${low} ${r} ${low - 5}V${top + 5}Q${r} ${top} ${r - 5} ${top}Z"/></g>${[`fill="${DRIFT[6]}" opacity="${lift}"`, `opacity="${tint}"`].map((paint) => `<rect x="${l}" y="${top}" width="${r - l}" height="${low - top}" rx="5" ${paint}/>`).join('')}</g>`
+<rect x="${l}" y="${top}" width="${r - l}" height="${low - top}" rx="5" fill="url(#face)"/><path d="M${l + 5} ${top + 0.5}H${r - 5}" stroke="${t.rim}" stroke-linecap="round"/></g><path id="skirt-${units * 100}" fill-rule="evenodd" d="M5.5 1.5H${w - 5.5}Q${w - 1.5} 1.5 ${w - 1.5} 5.5V${h - 5.5}Q${w - 1.5} ${h - 1.5} ${w - 5.5} ${h - 1.5}H5.5Q1.5 ${h - 1.5} 1.5 ${h - 5.5}V5.5Q1.5 1.5 5.5 1.5ZM${l + 5} ${top}Q${l} ${top} ${l} ${top + 5}V${low - 5}Q${l} ${low} ${l + 5} ${low}H${r - 5}Q${r} ${low} ${r} ${low - 5}V${top + 5}Q${r} ${top} ${r - 5} ${top}Z"/>`
 }
 
 /** Two passes of a chisel marker over the stock name. The ends are ragged where the pen lands and lifts. */
@@ -194,11 +193,11 @@ const board = (t, motion) => {
       const id = slug(code), y = WELL.y + r * U, size = units * 100
       const leds = Array.from({ length: Math.round(units) }, (_, i) => left + (units * U * (i + 0.5)) / Math.round(units))
       const phase = (at) => (DRIFT.length * 4 - Math.round((at - WELL.x) / U + r * 1.4)) % DRIFT.length
-      const strike = leds.map((at) => `<use href="#strike" x="${n(at)}" y="${y + U / 2}" fill="url(#p${phase(at)})"/>`).join('')
-      const middle = phase(left + (units * U) / 2), lifts = []
+      const swell = leds.map((at) => `<use href="#swell" x="${n(at)}" y="${y + U / 2}"/>`).join('')
+      const bounce = `href="#skirt-${size}" fill="url(#b${phase(left + (units * U) / 2)})"`, bounces = [`<use ${bounce}/>`]
       const light = (name, kind, frames) => {
-        glows.push(`<g id="${name}" class="${kind}">${strike}</g>`)
-        lifts.push(`<use id="${name}-cap" class="${kind}" href="#lift-${size}" fill="url(#w${middle})"/>`)
+        glows.push(`<g id="${name}" class="${kind}">${swell}</g>`)
+        bounces.push(`<use id="${name}-cap" class="${kind}" ${bounce}/>`)
         if (motion) animate(name, frames, `#${name},#${name}-cap`)
       }
       for (const at of leds) pools[phase(at)].push(`<use href="#pool" x="${n(at)}" y="${y + U / 2}"/>`)
@@ -213,7 +212,7 @@ const board = (t, motion) => {
       }
       const [across, down, turn, worn] = WORN[code] ?? []
       const polish = worn ? `<use href="#glint${code === 'Space' ? '-thumb' : ''}" transform="translate(${across} ${down}) rotate(${turn})" opacity="${worn}"/>` : ''
-      caps.push(`<g transform="translate(${n(left + 1.5)} ${y + 1.5})"><g${presses[code] ? ` id="${id}" class="key"` : ''}><use href="#cap-${size}"/><use href="#skirt-${size}" fill="url(#b${middle})"/>${polish}${lifts.join('')}${legend(t, code, stock, units, label)}</g></g>`)
+      caps.push(`<g transform="translate(${n(left + 1.5)} ${y + 1.5})"><g${presses[code] ? ` id="${id}" class="key"` : ''}><use href="#cap-${size}"/>${polish}${bounces.join('')}${legend(t, code, stock, units, label)}</g></g>`)
     }
   })
   return { pools: pools.map((uses, i) => `<g fill="url(#p${i})">${uses.join('')}</g>`).join('\n'), glows: glows.join('\n'), caps: caps.join('\n') }
@@ -235,8 +234,8 @@ const draw = (t, motion) => {
   const well = `M${a + 6} ${c}H${b - 6}Q${b} ${c} ${b} ${c + 6}V${d - 6}Q${b} ${d} ${b - 6} ${d}H${gap + U / 2 + 3}Q${gap + U / 2 - 1} ${d} ${gap + U / 2 - 1} ${d - 4}V${d - U + 3}Q${gap + U / 2 - 1} ${d - U - 1} ${gap + U / 2 - 5} ${d - U - 1}H${gap + 5}Q${gap + 1} ${d - U - 1} ${gap + 1} ${d - U + 3}V${d - 4}Q${gap + 1} ${d} ${gap - 3} ${d}H${a + 6}Q${a} ${d} ${a} ${d - 6}V${c + 6}Q${a} ${c} ${a + 6} ${c}Z`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>${title}</title>
 <style>
-stop:not([stop-color]){stop-color:currentColor}[href^="#skirt"]{opacity:.42}
-.later,.glow,.lit,.spot{opacity:0}.lit.first,.s0{opacity:1}
+stop:not([stop-color]){stop-color:currentColor}[href^="#skirt"]{fill-opacity:.26}
+.later,.glow,.lit,.spot{opacity:0}.lit.first,.s0{opacity:1}g.glow,g.lit{mix-blend-mode:soft-light}
 ${DRIFT.map((color, i) => `.p${i}{color:${color};animation-delay:${n(-i * DRIFTS / DRIFT.length)}s}`).join('')}
 ${spots.map((_, i) => `.s${i}{animation-delay:${n(-i * ORBITS / spots.length)}s}`).join('')}
 @media (prefers-reduced-motion:no-preference){
@@ -251,11 +250,11 @@ CSS
 <defs>
 <linearGradient id="case" x2=".25" y2="1"><stop stop-color="${t.case[0]}"/><stop offset=".45" stop-color="${t.case[1]}"/><stop offset="1" stop-color="${t.case[2]}"/></linearGradient>
 <linearGradient id="bevel" x2="0" y2="1"><stop stop-color="${t.bevel}"/><stop offset=".5" stop-color="${t.bevel}" stop-opacity=".25"/><stop offset="1" stop-color="${t.bevelLow}"/></linearGradient>
-${DRIFT.map((_, i) => `<radialGradient id="p${i}" class="led p${i}">${stops(SPILL)}</radialGradient><radialGradient id="b${i}" href="#p${i}" cy=".9" r=".62"/><radialGradient id="w${i}" href="#p${i}" cy="1.1" r="1.6"/>`).join('\n')}
+${DRIFT.map((_, i) => `<radialGradient id="p${i}" class="led p${i}">${stops(SPILL)}</radialGradient><radialGradient id="b${i}" href="#p${i}" cy=".9" r=".62"/>`).join('\n')}
 ${[['sheen', '#fff', t.sheen], ['dusk', MIDNIGHT, t.dusk]].map(([id, color, k]) => `<radialGradient id="${id}" fx=".28" fy=".44">${stops([[0, k, color], [0.3, k * 0.7, color], [0.62, k * 0.25, color], [1, 0, color]])}</radialGradient>`).join('')}
 ${[['glint', 14, 7], ['glint-thumb', 40, 6.5]].map(([id, rx, ry]) => `<g id="${id}"><ellipse cx="2" cy="5" rx="${rx}" ry="${ry + 2}" fill="url(#dusk)"/><ellipse rx="${rx}" ry="${ry}" fill="url(#sheen)"/></g>`).join('')}
 ${spots.map(([cx, cy], i) => `<radialGradient id="s${i}" color="${t.spot}" gradientUnits="userSpaceOnUse" cx="${n(cx)}" cy="${n(cy)}" r="330">${stops([[0, 1], [0.5, 0.6], [1, 0]])}</radialGradient>`).join('')}
-<rect id="pool" x="-38" y="-38" width="76" height="76"/><rect id="strike" x="-50" y="-50" width="100" height="100"/><rect id="ring" x="${x - 1.5}" y="${y - 1.5}" width="${w + 3}" height="${h + 3}" rx="${r + 1.5}"/>
+<rect id="pool" x="-38" y="-38" width="76" height="76"/><radialGradient id="more" color="#ffb8b3">${stops(SPILL)}</radialGradient><rect id="swell" x="-50" y="-50" width="100" height="100" fill="url(#more)"/><rect id="ring" x="${x - 1.5}" y="${y - 1.5}" width="${w + 3}" height="${h + 3}" rx="${r + 1.5}"/>
 <linearGradient id="face"><stop stop-color="${t.face[0]}"/><stop offset=".5" stop-color="${t.face[1]}"/><stop offset="1" stop-color="${t.face[2]}"/></linearGradient>
 <linearGradient id="wall" x2="0" y2="1"><stop stop-color="${t.wall.top}"/><stop offset="1" stop-color="${t.wall.side}"/></linearGradient>
 <linearGradient id="front" x2="0" y2="1"><stop stop-color="${t.wall.side}"/><stop offset="1" stop-color="${t.wall.low}"/></linearGradient>
@@ -275,7 +274,7 @@ ${ring(1.75)}
 <rect x="${x + 28}" y="${y + 18}" width="34" height="5" rx="2.5" fill="${t.lamp}"/>
 <path fill="${t.mark}" d="${outline(sans, 'HALO65-HE', x + w - 28 - sans.getAdvanceWidth('HALO65-HE', 10, { letterSpacing: 0.12 }), y + 24, 10, { letterSpacing: 0.12 })}"/>
 <path d="${well}" fill="${t.floor}" stroke="${t.edge}"/>
-<g clip-path="url(#well)">
+<g clip-path="url(#well)"><rect width="${W}" height="${H}" fill="${t.floor}"/>
 ${pools}
 ${glows}
 </g>

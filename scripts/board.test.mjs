@@ -88,15 +88,23 @@ for (const [theme, board] of Object.entries(boards)) {
     }
   })
 
-  test(`${theme}: a press swells its own LED, then settles back into it`, () => {
-    const pools = [...board.svg.matchAll(/<g fill="url\(#p(\d+)\)">(.*)<\/g>/g)].flatMap(([, phase, uses]) => [...uses.matchAll(/x="([\d.]+)" y="([\d.]+)"/g)].map(([, x, y]) => `${x} ${y} ${phase}`))
+  test(`${theme}: a press turns up the light already under its key, and leaves the cap alone`, () => {
+    const places = (uses) => [...uses.matchAll(/ x="([\d.]+)" y="([\d.]+)"/g)].map(([, x, y]) => `${x} ${y}`)
+    const pools = [...board.svg.matchAll(/<g fill="url\(#p\d+\)">(.*)<\/g>/g)].flatMap(([, uses]) => places(uses))
+    const caps = [...board.svg.matchAll(/<use href="#cap-\d+"\/>(.*)<\/g><\/g>/g)].map(([, over]) => over)
+    assert.match(board.svg, /g\.glow,g\.lit\{mix-blend-mode:soft-light\}/)
+    assert.equal(caps.length, 67)
     const glows = [...board.svg.matchAll(/<g id="(k\w+-(?:glow|lit))" class="[\w ]+">(.*)<\/g>/g)]
     assert.equal(glows.length, Object.keys(board.tracks).filter((name) => /-(glow|lit)$/.test(name)).length)
     for (const [, name, uses] of glows) {
-      const lit = [...uses.matchAll(/<use href="#strike" x="([\d.]+)" y="([\d.]+)" fill="url\(#p(\d+)\)"\/>/g)].map(([, x, y, phase]) => `${x} ${y} ${phase}`)
-      assert.ok(lit.length && lit.every((led) => pools.includes(led)), name)
-      const middle = board.svg.match(new RegExp(`fill="url\\(#b(\\d+)\\)"/>(?:<use href="#glint[^>]*>)?(?:<use [^>]*-cap"[^>]*>)?<use id="${name}-cap"[^>]*fill="url\\(#w(\\d+)\\)"`))
-      assert.equal(middle?.[1], middle?.[2] ?? 'missing', name)
+      assert.doesNotMatch(uses, /fill|color/, name)
+      assert.ok(places(uses).length && places(uses).every((led) => pools.includes(led)), name)
+      assert.equal(caps.filter((over) => over.includes(`id="${name}-cap"`)).length, 1, name)
+    }
+    for (const over of caps) {
+      const lights = [...over.matchAll(/<use (?:id="[^"]+" class="[^"]+" )?(href="#skirt-\d+" fill="url\(#b\d+\)")\/>/g)]
+      assert.equal(new Set(lights.map(([, bounce]) => bounce)).size, 1)
+      assert.equal(over.match(/class="(?:glow|lit)/g)?.length ?? 0, lights.length - 1)
     }
     for (const [name, track] of Object.entries(board.tracks).filter(([name]) => name.endsWith('-glow'))) {
       const last = track.findLast(({ value }) => value === 'opacity:1').at
