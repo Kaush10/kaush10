@@ -2,7 +2,8 @@ export const SHIFTED = Object.fromEntries([...'1234567890-=[]\\;\',./'].map((c, 
 const UNSHIFTED = Object.fromEntries(Object.entries(SHIFTED).map(([k, v]) => [v, k]))
 const NAMED = { ' ': 'Space', '\n': 'Enter', '⌫': 'Backspace' }
 const FINGERS = ['1qaz', '2wsx', '3edc', '4rfv5tgb', '6yhn7ujm', '8ik,', '9ol.', "0p;/-['=]"]
-const REPEAT = { delay: 0.225, every: 0.03 }
+const REPEAT = { delay: 0.15, every: 0.007 }
+const RETURN = 0.085
 
 const key = (c) => NAMED[c] ?? UNSHIFTED[c] ?? c.toLowerCase()
 const shifted = (c) => c in UNSHIFTED || c !== c.toLowerCase()
@@ -17,26 +18,23 @@ export const shared = (a, b) => {
 }
 
 const reach = (from, to, word) => {
-  if (to === '⌫') return from === '⌫' ? 0.1 : 0.26 + word.lastIndexOf('⌫') * 0.07
-  if (from === '⌫') return 0.13
-  if (to === ' ' || to === '\n') return 0.078
-  if (from === ' ' || from === '\n') return 0.08 + word.length * 0.006
-  if (from === to) return 0.104
+  if (to === '⌫') return from === '⌫' ? 0.09 : 0.15 + word.lastIndexOf('⌫') * 0.04
+  if (from === '⌫') return 0.09
+  if (to === ' ' || to === '\n') return from === ',' ? 0.1 : 0.035
+  if (from === ' ' || from === '\n') return 0.04 + word.length * 0.0035
   const [a, b] = [finger(from), finger(to)]
-  return a === b ? 0.116 : a < 4 === b < 4 ? 0.083 : 0.072
+  return a === b ? 0.05 : a < 4 === b < 4 ? 0.038 : 0.031
 }
 
-export const perform = (lines, rest = 0.6) => {
+export const perform = (lines, lead = 0.3, rest = 0.2) => {
   const jitter = random(202)
   const human = () => 0.84 + jitter() ** 2 * 0.5
   const texts = lines.map(({ script }) => written(script))
-  const beats = texts.map((text) => ({ text }))
-  const opening = [...texts[0]].map((c) => ({ c }))
-  const strokes = [], cells = [], carets = [{ at: 0, text: texts[0] }]
-  let screen = [...opening], now = lines[0].hold - rest
+  const strokes = [], cells = [], carets = [{ at: 0, text: '' }], beats = [], screen = []
+  let now = lead
 
   const string = () => screen.map(({ c }) => c).join('')
-  const press = (name, down = 0.08 + jitter() * 0.03, at = now) => strokes.push({ key: name, at, up: now + down })
+  const press = (name, down = 0.05 + jitter() * 0.03, at = now) => strokes.push({ key: name, at, up: now + down })
   const show = () => carets.push({ at: now, text: string() })
   const land = (c) => {
     const cell = { c, text: string() + c, at: now }
@@ -57,7 +55,7 @@ export const perform = (lines, rest = 0.6) => {
         now = start + REPEAT.delay + i * REPEAT.every
         erase()
       }
-      now += 0.17
+      now += 0.08
     }
     while (screen.length > kept) {
       press('Backspace')
@@ -65,16 +63,18 @@ export const perform = (lines, rest = 0.6) => {
       now += reach('⌫', '⌫') * human()
     }
   }
-  const type = (script) => {
-    let before = '', pace = 1
+  const type = (script, tempo = 1) => {
+    const last = {}
+    let before = '', pace = tempo
     for (const [i, c] of [...script].entries()) {
       if (before) now += reach(before, c, script.slice(i).split(/\s/)[0]) * human() * pace
+      now = Math.max(now, (last[key(c)] ?? 0) + RETURN)
+      last[key(c)] = now
       if (shifted(c)) {
-        const early = now
-        now += 0.03
-        press('ShiftLeft', 0.07, early - 0.03)
+        now += 0.04
+        press('ShiftLeft', 0.02, now - 0.04)
       }
-      if (c === ' ') pace = 0.92 + jitter() * 0.2
+      if (c === ' ') pace = tempo * (0.92 + jitter() * 0.2)
       press(key(c))
       if (c === '⌫') erase()
       else land(c)
@@ -82,15 +82,13 @@ export const perform = (lines, rest = 0.6) => {
     }
   }
 
-  for (const [i, { script, hold }] of [...lines.entries()].slice(1).concat([[0, lines[0]]])) {
-    const kept = shared(string(), texts[i])
-    beats[(i || lines.length) - 1].gone = now
-    clear(kept)
-    now += 0.2 + jitter() * 0.16
-    type(script.slice(kept))
-    beats[i].typed = now
-    now += i ? hold : rest
+  for (const [i, { script, hold, tempo }] of lines.entries()) {
+    type(script.slice(screen.length), tempo)
+    const typed = now
+    now += hold
+    beats.push({ typed, gone: now })
+    clear(shared(texts[i], texts[i + 1] ?? ''))
+    now += 0.05 + jitter() * 0.06
   }
-  screen.forEach((cell, i) => { cell.gone = opening[i].gone })
-  return { loop: now, strokes: strokes.sort((a, b) => a.at - b.at), cells, carets, beats }
+  return { loop: now + rest, strokes: strokes.sort((a, b) => a.at - b.at), cells, carets, beats }
 }

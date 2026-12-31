@@ -4,11 +4,11 @@ import { test } from 'node:test'
 import { SHIFTED, perform } from './typing.mjs'
 
 const LINES = [
+  'hey im kaush',
   'im a product designer.',
   'ive built vinskal, sites for businesses,\nand many tools',
   'right now im working on unreleased\nios projects and other experiments but,',
   'im open to work once I graduate\nin may (2027)',
-  'hey im kaush',
 ]
 
 const read = (theme) => {
@@ -27,7 +27,7 @@ const read = (theme) => {
     return down.flatMap(({ at }, i) => (i % 2 ? [] : [{ key, at, up: down[i + 1].at }]))
   }).sort((a, b) => a.at - b.at)
   for (const name of Object.keys(tracks)) {
-    const target = { drift: '.led', orbit: '.spot' }[name] ?? (name.endsWith('-glow') ? `#${name},#${name.slice(0, -5)}-rim` : `#${name}`)
+    const target = { drift: '.led', orbit: '.spot' }[name] ?? (/-(glow|lit)$/.test(name) ? `#${name},#${name}-cap` : `#${name}`)
     assert.ok(svg.includes(`\n${target}{animation-name:${name}}\n`), `${name} runs on ${target}`)
   }
   return { svg, tracks, letters, strokes, loop: parseFloat(svg.match(/animation-duration:([\d.]+)s/)[1]) }
@@ -44,7 +44,7 @@ const replay = (board) => {
   const shift = strokes.filter(({ key }) => key === 'ShiftLeft')
   const typed = [], beats = [], explained = new Set()
   const start = Math.min(...tracks.caret.map(({ at }) => offset(tracks.caret, at)))
-  let text = 'hey im kaush'
+  let text = ''
   for (const [i, { key, at, up }] of strokes.entries()) {
     if (key === 'ShiftLeft') continue
     const next = strokes[i + 1]?.at ?? 100
@@ -76,7 +76,7 @@ const boards = { light: read('light'), dark: read('dark') }
 for (const [theme, board] of Object.entries(boards)) {
   test(`${theme}: every change on screen is a key going down, or Backspace held`, () => {
     const { explained, text } = replay(board)
-    assert.equal(text, 'hey im kaush')
+    assert.equal(text, '')
     const changes = [...board.tracks.caret, ...board.letters.flatMap(({ track }) => track)].map(({ at }) => at).filter((at) => at > 0 && at < 100)
     assert.deepEqual(changes.filter((at) => !explained.has(at)), [])
   })
@@ -85,6 +85,23 @@ for (const [theme, board] of Object.entries(boards)) {
     for (const [name, track] of Object.entries(board.tracks).filter(([name]) => name.endsWith('-glow'))) {
       const at = (frames, value) => frames.filter((frame) => frame.value === value).map((frame) => frame.at)
       assert.deepEqual(at(track, 'opacity:1'), at(board.tracks[name.slice(0, -5)], 'transform:translateY(2.5px)'))
+    }
+  })
+
+  test(`${theme}: a press swells its own LED, then settles back into it`, () => {
+    const pools = [...board.svg.matchAll(/<g fill="url\(#p(\d+)\)">(.*)<\/g>/g)].flatMap(([, phase, uses]) => [...uses.matchAll(/x="([\d.]+)" y="([\d.]+)"/g)].map(([, x, y]) => `${x} ${y} ${phase}`))
+    const glows = [...board.svg.matchAll(/<g id="(k\w+-(?:glow|lit))" class="[\w ]+">(.*)<\/g>/g)]
+    assert.equal(glows.length, Object.keys(board.tracks).filter((name) => /-(glow|lit)$/.test(name)).length)
+    for (const [, name, uses] of glows) {
+      const lit = [...uses.matchAll(/<use href="#strike" x="([\d.]+)" y="([\d.]+)" fill="url\(#p(\d+)\)"\/>/g)].map(([, x, y, phase]) => `${x} ${y} ${phase}`)
+      assert.ok(lit.length && lit.every((led) => pools.includes(led)), name)
+      const middle = board.svg.match(new RegExp(`fill="url\\(#b(\\d+)\\)"/>(?:<use href="#glint[^>]*>)?(?:<use [^>]*-cap"[^>]*>)?<use id="${name}-cap"[^>]*fill="url\\(#w(\\d+)\\)"`))
+      assert.equal(middle?.[1], middle?.[2] ?? 'missing', name)
+    }
+    for (const [name, track] of Object.entries(board.tracks).filter(([name]) => name.endsWith('-glow'))) {
+      const last = track.findLast(({ value }) => value === 'opacity:1').at
+      const settled = track.find(({ at, value }) => at > last && value === 'opacity:0').at
+      assert.ok(((settled - last) / 100) * board.loop <= 0.35, name)
     }
   })
 
@@ -99,6 +116,11 @@ for (const [theme, board] of Object.entries(boards)) {
   test(`${theme}: the lights keep their own time, and hold still for reduced motion`, () => {
     const [still, moving] = board.svg.match(/<style>[^]*<\/style>/)[0].split('@media (prefers-reduced-motion:no-preference){')
     assert.doesNotMatch(still, /animation-name/)
+    assert.match(still, /\.later,[^{]*\{opacity:0\}/)
+    const greeting = board.svg.match(/<g class="first">(.*)<\/g>/)[1]
+    assert.equal([...greeting.matchAll(/href="#g(\d+)"/g)].map(([, code]) => String.fromCodePoint(code)).join(''), bare(LINES[0]))
+    const end = board.tracks.caret.findLast(({ at }) => at <= board.tracks['kSpace-lit'].find(({ value }) => value === 'opacity:1').at)
+    assert.equal(Number(board.svg.match(/<rect id="caret"[^>]*translate\(([\d.]+) 0\)/)[1]), offset([end], end.at))
     const clocks = ['#page', '\\.led', '\\.spot'].map((target) => Number(moving.match(new RegExp(`${target}\\{animation-duration:([\\d.]+)s`))?.[1]))
     assert.ok(clocks.every((seconds) => seconds > 0), clocks.join())
     assert.equal(new Set(clocks).size, 3)
@@ -119,25 +141,30 @@ test('both themes move alike', () => {
 test('types his lines in order and rests on each one', () => {
   const { typed, beats } = replay(boards.dark)
   const seconds = (from, to) => ((to - from) / 100) * boards.dark.loop
-  const rests = beats.filter(({ at, last }) => last && seconds(last.at, at) > 1)
-  assert.deepEqual([...rests.map(({ text }) => text), typed.at(-1).text], LINES)
-  assert.ok(seconds(rests[3].last.at, rests[3].at) > 3.9)
+  const rests = beats.filter(({ at, last }) => last && seconds(last.at, at) > 0.6)
+  assert.deepEqual(rests.map(({ text }) => text), LINES)
+  for (const { at, last } of rests) assert.ok(seconds(last.at, at) > 0.75 && seconds(last.at, at) < 1.7)
   for (const { text, at } of rests) assert.equal(offset(boards.dark.tracks.page, at), text.includes('\n') ? -48 : 0)
   assert.ok(boards.dark.tracks.caret.every(({ value }) => parseFloat(value.match(/[\d.]+(?=px)/)) < 841))
+  assert.ok(boards.dark.loop >= 18 && boards.dark.loop <= 21, `${boards.dark.loop}s`)
+  assert.ok(seconds(0, typed[0].at) < 0.5)
+  assert.ok(seconds(typed.at(-1).at, 100 + typed[0].at) < 1)
 })
 
-test('types at 120 to 150 words a minute, unevenly', () => {
+test('greets slowly, then types about as fast as it reads, unevenly', () => {
   const { typed } = replay(boards.dark)
   let start = 0
-  for (const line of LINES) {
+  const speeds = LINES.map((line) => {
     const end = typed.findIndex(({ text }, i) => i > start && text === line)
     const gaps = typed.slice(start, end + 1).flatMap(({ key, at }, i, run) => (i && key !== 'Backspace' && run[i - 1].key !== 'Backspace' ? [((at - run[i - 1].at) / 100) * boards.dark.loop] : []))
     const mean = gaps.reduce((a, b) => a + b) / gaps.length
     const spread = Math.sqrt(gaps.reduce((a, b) => a + (b - mean) ** 2, 0) / gaps.length) / mean
-    assert.ok(12 / mean >= 120 && 12 / mean <= 150, `${line}: ${(12 / mean).toFixed(1)}`)
-    assert.ok(spread > 0.15, `${line}: ${spread.toFixed(2)}`)
+    assert.ok(spread > 0.25, `${line}: ${spread.toFixed(2)}`)
     start = end + 1
-  }
+    return 12 / mean
+  })
+  assert.ok(speeds[0] > 80 && speeds[0] < 120, speeds.join())
+  assert.ok(speeds.slice(1).every((speed) => speed > 250 && speed < 340), speeds.join())
 })
 
 test('changes its mind once: five taps take back a word, and the line goes on', () => {
@@ -146,22 +173,23 @@ test('changes its mind once: five taps take back a word, and the line goes on', 
   const gap = (i) => ((typed[i].at - typed[i - 1].at) / 100) * boards.dark.loop
   assert.deepEqual(typed.slice(slip + 1, slip + 7).map(({ key }) => key), [...Array(5).fill('Backspace'), 'o'])
   assert.equal(new Set(boards.dark.strokes.filter(({ key, at }) => key === 'Backspace' && at > typed[slip].at && at < typed[slip + 6].at)).size, 5)
-  assert.ok(gap(slip + 1) > 0.4 && gap(slip + 1) < 0.8)
+  assert.ok(gap(slip + 1) > 0.2 && gap(slip + 1) < 0.5)
   assert.equal(typed[slip + 6].text, 'im open to work o')
 })
 
 test('holds Backspace down through a long erase', () => {
   const { typed } = replay(boards.dark)
-  const holds = boards.dark.strokes.filter(({ key, at, up }) => key === 'Backspace' && ((up - at) / 100) * boards.dark.loop > 0.4)
+  const holds = boards.dark.strokes.filter(({ key, at, up }) => key === 'Backspace' && ((up - at) / 100) * boards.dark.loop > 0.2)
   assert.equal(holds.length, LINES.length)
   for (const { at, up } of holds) assert.ok(typed.filter((edit) => edit.at >= at && edit.at <= up).length > 8)
 })
 
 test('a line that starts the one before it is reached by erasing alone', () => {
-  const { carets, strokes } = perform([{ script: 'abcdefghijklmnop', hold: 2 }, { script: 'abc', hold: 2 }])
+  const { carets, strokes } = perform([{ script: 'abcdefghijklmnop', hold: 2 }, { script: 'abc', hold: 2 }, { script: 'abcd', hold: 2 }])
+  const full = carets.findIndex(({ text }) => text === 'abcdefghijklmnop')
   const texts = carets.map(({ text }) => text)
-  const reached = texts.indexOf('abc')
-  assert.deepEqual(texts.slice(0, reached + 1), Array.from({ length: 14 }, (_, i) => 'abcdefghijklmnop'.slice(0, 16 - i)))
+  const reached = texts.indexOf('abc', full)
+  assert.deepEqual(texts.slice(full, reached + 1), Array.from({ length: 14 }, (_, i) => 'abcdefghijklmnop'.slice(0, 16 - i)))
   assert.equal(texts[reached + 1], 'abcd')
-  assert.deepEqual([...new Set(strokes.filter(({ at }) => at < carets[reached + 1].at).map(({ key }) => key))], ['Backspace'])
+  assert.deepEqual([...new Set(strokes.filter(({ at }) => at > carets[full].at && at < carets[reached + 1].at).map(({ key }) => key))], ['Backspace'])
 })

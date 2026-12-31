@@ -9,11 +9,11 @@ import { SHIFTED, perform, random, written } from './typing.mjs'
 /* What it types. Each line leaves its own key lit while it is read. The first one is also the still frame. */
 
 const LINES = [
-  { script: 'hey im kaush', key: 'Space', hold: 1.8 },
-  { script: 'im a product desigm⌫ner.', key: 'CapsLock', hold: 1.8 },
-  { script: 'ive built vinskal, sot⌫⌫ites for businesses,\nand many tools', key: 'Tab', hold: 2.4 },
-  { script: 'right now im working on unreleased\nios projects and other experimebts⌫⌫⌫nts but,', key: 'Enter', hold: 2.6 },
-  { script: 'im open to work after⌫⌫⌫⌫⌫once I graduate\nin may (2027)', key: 'ControlLeft', hold: 4 },
+  { script: 'hey im kaush', key: 'Space', hold: 0.9, tempo: 2.8 },
+  { script: 'im a product desigm⌫ner.', key: 'CapsLock', hold: 0.8 },
+  { script: 'ive built vinskal, sot⌫⌫ites for businesses,\nand many tools', key: 'Tab', hold: 1.1 },
+  { script: 'right now im working on unreleased\nios projects and other experimebts⌫⌫⌫nts but,', key: 'Enter', hold: 1.3 },
+  { script: 'im open to work after⌫⌫⌫⌫⌫once I graduate\nin may (2027)', key: 'ControlLeft', hold: 1.6 },
 ]
 
 /* The board. [code, stock legend, width in units, what is written in where the stock name is blacked out] */
@@ -26,6 +26,12 @@ const ROWS = [
   [['ControlLeft', '', 1.25, 'uiuc'], ['MetaLeft', '', 1.25, 'steam'], ['AltLeft', '', 1.25, 'climb'], ['Space', '', 6.25, 'kaushrajesh.com'],
     ['AltRight', '', 1.25, 'chicago'], ['Fn', 'Fn', 1.25], [null, '', 0.5], ['Left', '', 1], ['Down', '', 1], ['Right', '', 1]],
 ]
+
+const WORN = {
+  w: [28, 22, -22, 1], a: [26, 24, -15, 0.95], s: [28, 25, -19, 0.9], d: [26, 22, -26, 1],
+  e: [27, 23, -17, 0.35], r: [26, 24, -24, 0.3], t: [27, 25, -14, 0.2], i: [26, 23, -25, 0.25], o: [28, 24, -19, 0.3], n: [26, 23, -16, 0.3], l: [27, 24, -23, 0.2], h: [27, 25, -18, 0.2],
+  Space: [68, 21, -4, 0.8],
+}
 
 const U = 49
 const W = 860, H = 478
@@ -42,17 +48,17 @@ const themes = {
   light: {
     ink: '#141413', caret: '#e66c35',
     case: [shade(0), shade(0.07), shade(0.17)], edge: shade(0.32), bevel: '#fff', bevelLow: shade(0.36), mark: '#7f7e79',
-    floor: '#4a3f3a', catch: '#fff', catchOpacity: 0.35, flare: '#f48942', shadow: 0.2,
+    floor: '#4a3f3a', catch: '#fff', catchOpacity: 0.35, sheen: 0.95, dusk: 0.06, shadow: 0.2,
     wall: { top: shade(0), side: shade(0.12), low: shade(0.24) }, face: [shade(0.01), '#fbfaf7', shade(0)], rim: '#fff',
-    legend: '#33302c', marker: '#141413', label: '#141413',
+    wash: [0.42, 0.4, 0.17], legend: '#33302c', marker: '#141413', label: '#141413',
     lamp: '#e66c35', ring: '#fb9a49', spot: '#dd5a33', halo: 0.4,
   },
   dark: {
     ink: '#f4f3ef', caret: '#fb9a49',
     case: [shade(0.76), shade(0.85), shade(0.93)], edge: MIDNIGHT, bevel: '#8e8d89', bevelLow: MIDNIGHT, mark: '#8e8d89',
-    floor: '#140c09', catch: '#fff', catchOpacity: 0.12, flare: '#fdf8ee', shadow: 0,
+    floor: '#140c09', catch: '#fff', catchOpacity: 0.12, sheen: 0.42, dusk: 0.05, shadow: 0,
     wall: { top: shade(0.42), side: shade(0.6), low: shade(0.72) }, face: [shade(0.29), shade(0.17), shade(0.28)], rim: shade(0.08),
-    legend: '#33302c', marker: MIDNIGHT, label: MIDNIGHT,
+    wash: [0.6, 0.36, 0.24], legend: '#33302c', marker: MIDNIGHT, label: MIDNIGHT,
     lamp: '#fb9a49', ring: '#dd5a33', spot: '#fdbc78', halo: 0.5,
   },
 }
@@ -63,14 +69,15 @@ const require = createRequire(import.meta.url)
 const font = (file) => opentype.parse(new Uint8Array(readFileSync(require.resolve(`@fontsource/${file}.woff`))).buffer)
 const serif = font('eb-garamond/files/eb-garamond-latin-400-normal')
 const sans = font('geist-sans/files/geist-sans-latin-500-normal')
-const n = (v) => +v.toFixed(2)
+const n = (v, places = 2) => +v.toFixed(places)
 const outline = (face, string, x, y, size, options) => {
+  const round = (v) => n(v, size > 20 ? 1 : 2)
   let at = [0, 0]
   return face.getPath(string, x, y, size, options).commands.map(({ type, ...p }) => {
     if (type === 'Z') return 'z'
-    const points = [[p.x1, p.y1], [p.x2, p.y2], [p.x, p.y]].filter(([a]) => a !== undefined).map((point) => point.map(n))
+    const points = [[p.x1, p.y1], [p.x2, p.y2], [p.x, p.y]].filter(([a]) => a !== undefined).map((point) => point.map(round))
     const from = type === 'M' ? [0, 0] : at
-    const moves = points.flatMap(([a, b]) => [n(a - from[0]), n(b - from[1])])
+    const moves = points.flatMap(([a, b]) => [round(a - from[0]), round(b - from[1])])
     at = points.at(-1)
     if (type === 'L' && !moves.some(Boolean)) return ''
     return (type === 'M' ? type : type.toLowerCase()) + moves.join(' ').replace(/(^|[ -])0\./g, '$1.').replaceAll(' -', '-')
@@ -94,13 +101,13 @@ const animate = (id, frames, targets = `#${id}`) => {
 const SIZE = 50, LEAD = 48, BASE = 62 + LEAD, LEFT = CASE.x + 3
 const place = (text) => {
   const rows = text.split('\n')
-  return { x: n(LEFT + serif.getAdvanceWidth(rows.at(-1), SIZE)), y: (rows.length - 1) * LEAD }
+  return { x: n(LEFT + serif.getAdvanceWidth(rows.at(-1), SIZE), 1), y: (rows.length - 1) * LEAD }
 }
 const text = [false, true].map((later) => `<g class="${later ? 'later' : 'first'}">${cells.map(({ c, text, at, gone }, i) => {
-  if (/\s/.test(c) || later !== at < gone) return ''
+  if (/\s/.test(c) || later !== at > beats[0].gone) return ''
   const { x, y } = place(text)
-  animate(`t${i}`, [`${later ? '0%,' : ''}${pct(gone)}{opacity:0}`, `${later ? '' : '0%,'}${pct(at)}{opacity:1}`])
-  return `<use id="t${i}" href="#g${c.codePointAt(0)}" x="${n(x - serif.getAdvanceWidth(c, SIZE))}"${y ? ` y="${y}"` : ''}/>`
+  animate(`t${i}`, [`0%,${pct(gone)}{opacity:0}`, `${pct(at)}{opacity:1}`])
+  return `<use id="t${i}" href="#g${c.codePointAt(0)}" x="${n(x - serif.getAdvanceWidth(c, SIZE), 1)}"${y ? ` y="${y}"` : ''}/>`
 }).join('')}</g>`).join('\n')
 const letters = [...new Set(cells.map(({ c }) => c))].filter((c) => !/\s/.test(c))
   .map((c) => `<path id="g${c.codePointAt(0)}" d="${outline(serif, c, 0, BASE, SIZE)}"/>`).join('')
@@ -113,9 +120,10 @@ animate('page', ['0%,to{transform:none}', ...turns.map(({ at, y }) => `${pct(at)
 const cap = (t, units) => {
   const w = units * U - 3, h = U - 3
   const [l, r, top, low] = [6, w - 6, 4, h - 9]
+  const [skirt, lift, tint] = t.wash
   return `<g id="cap-${units * 100}"><clipPath id="clip-${units * 100}"><rect width="${w}" height="${h}" rx="5.5"/></clipPath>
 <g clip-path="url(#clip-${units * 100})"><rect width="${w}" height="${h}" fill="url(#wall)"/><path fill="${t.wall.top}" d="M0 0H${w}L${r - 3} ${top + 3}H${l + 3}Z"/><path fill="url(#front)" d="M0 ${h}H${w}L${r - 2} ${low - 2}H${l + 2}Z"/><rect x=".75" y=".75" width="${w - 1.5}" height="${h - 1.5}" rx="5" fill="none" stroke="${t.catch}" stroke-width="1.5" stroke-opacity="${t.catchOpacity}"/></g>
-<rect x="${l}" y="${top}" width="${r - l}" height="${low - top}" rx="5" fill="url(#face)"/><path d="M${l + 5} ${top + 0.5}H${r - 5}" stroke="${t.rim}" stroke-linecap="round"/></g><path id="skirt-${units * 100}" fill-rule="evenodd" d="M5.5 1.5H${w - 5.5}Q${w - 1.5} 1.5 ${w - 1.5} 5.5V${h - 5.5}Q${w - 1.5} ${h - 1.5} ${w - 5.5} ${h - 1.5}H5.5Q1.5 ${h - 1.5} 1.5 ${h - 5.5}V5.5Q1.5 1.5 5.5 1.5ZM${l + 5} ${top}Q${l} ${top} ${l} ${top + 5}V${low - 5}Q${l} ${low} ${l + 5} ${low}H${r - 5}Q${r} ${low} ${r} ${low - 5}V${top + 5}Q${r} ${top} ${r - 5} ${top}Z"/>`
+<rect x="${l}" y="${top}" width="${r - l}" height="${low - top}" rx="5" fill="url(#face)"/><path d="M${l + 5} ${top + 0.5}H${r - 5}" stroke="${t.rim}" stroke-linecap="round"/></g><g id="lift-${units * 100}"${units > 3 ? ' opacity=".6"' : ''}><g opacity="${skirt}"><path id="skirt-${units * 100}" fill-rule="evenodd" d="M5.5 1.5H${w - 5.5}Q${w - 1.5} 1.5 ${w - 1.5} 5.5V${h - 5.5}Q${w - 1.5} ${h - 1.5} ${w - 5.5} ${h - 1.5}H5.5Q1.5 ${h - 1.5} 1.5 ${h - 5.5}V5.5Q1.5 1.5 5.5 1.5ZM${l + 5} ${top}Q${l} ${top} ${l} ${top + 5}V${low - 5}Q${l} ${low} ${l + 5} ${low}H${r - 5}Q${r} ${low} ${r} ${low - 5}V${top + 5}Q${r} ${top} ${r - 5} ${top}Z"/></g>${[`fill="${DRIFT[6]}" opacity="${lift}"`, `opacity="${tint}"`].map((paint) => `<rect x="${l}" y="${top}" width="${r - l}" height="${low - top}" rx="5" ${paint}/>`).join('')}</g>`
 }
 
 /** Two passes of a chisel marker over the stock name. The ends are ragged where the pen lands and lifts. */
@@ -162,13 +170,13 @@ const legend = (t, code, stock, units, label) => {
 const slug = (code) => `k${/^[a-z]+$/i.test(code) ? code : code.charCodeAt(0)}`
 
 /** Key frames for a set of presses. A key that goes down again before it settles starts over from the top. */
-const pulses = (list, style, fade) => {
+const pulses = (list, style, fade, rise = 0.025) => {
   const levels = { 0: ['0%', 'to'], 1: [] }
   list.forEach(({ at, up }, i) => {
-    const next = (list[i + 1]?.at ?? Infinity) - 0.012
+    const next = (list[i + 1]?.at ?? Infinity) - rise
     const lift = Math.min(up, next - 0.035)
     const rest = Math.min(lift + fade, next)
-    if (!i || at - 0.012 > list[i - 1].up + fade) levels[0].push(pct(at - 0.012))
+    if (!i || at - rise > list[i - 1].up + fade) levels[0].push(pct(at - rise))
     levels[1].push(pct(at), pct(lift))
     ;(levels[n(1 - (rest - lift) / fade)] ??= []).push(pct(rest))
   })
@@ -186,23 +194,26 @@ const board = (t, motion) => {
       const id = slug(code), y = WELL.y + r * U, size = units * 100
       const leds = Array.from({ length: Math.round(units) }, (_, i) => left + (units * U * (i + 0.5)) / Math.round(units))
       const phase = (at) => (DRIFT.length * 4 - Math.round((at - WELL.x) / U + r * 1.4)) % DRIFT.length
-      const strike = leds.map((at) => `<use href="#strike" x="${n(at)}" y="${y + U / 2}"/>`).join('')
+      const strike = leds.map((at) => `<use href="#strike" x="${n(at)}" y="${y + U / 2}" fill="url(#p${phase(at)})"/>`).join('')
+      const middle = phase(left + (units * U) / 2), lifts = []
+      const light = (name, kind, frames) => {
+        glows.push(`<g id="${name}" class="${kind}">${strike}</g>`)
+        lifts.push(`<use id="${name}-cap" class="${kind}" href="#lift-${size}" fill="url(#w${middle})"/>`)
+        if (motion) animate(name, frames, `#${name},#${name}-cap`)
+      }
       for (const at of leds) pools[phase(at)].push(`<use href="#pool" x="${n(at)}" y="${y + U / 2}"/>`)
-      const line = LINES.findIndex((line) => line.key === code), owner = beats[line]
-      if (owner) {
-        glows.push(`<g id="${id}-lit" class="lit${line ? '' : ' first'}">${strike}</g>`)
-        if (motion) animate(`${id}-lit`, line === 0
-          ? [`0%,${pct(owner.gone)}{opacity:1}`, `${pct(owner.gone + 0.15)},${pct(owner.typed)}{opacity:0}`, `${pct(owner.typed + 0.2)},to{opacity:1}`]
-          : [`0%,${pct(owner.typed)}{opacity:0}`, `${pct(owner.typed + 0.2)},${pct(owner.gone)}{opacity:1}`, `${pct(owner.gone + 0.15)},to{opacity:0}`])
+      const line = LINES.findIndex((line) => line.key === code)
+      if (line >= 0) {
+        const { typed, gone } = beats[line]
+        light(`${id}-lit`, line ? 'lit' : 'lit first', [`0%,${pct(typed)}{opacity:0}`, `${pct(typed + 0.3)},${pct(gone)}{opacity:1}`, `${pct(gone + 0.3)},to{opacity:0}`])
       }
       if (presses[code]) {
-        glows.push(`<g id="${id}-glow" class="glow">${strike}</g>`)
-        if (motion) {
-          animate(`${id}-glow`, pulses(presses[code], (down) => `opacity:${down}`, 0.48), `#${id}-glow,#${id}-rim`)
-          animate(id, pulses(presses[code], (down) => `transform:${down ? `translateY(${n(down * 2.5)}px)` : 'none'}`, 0.045))
-        }
+        light(`${id}-glow`, 'glow', pulses(presses[code], (down) => `opacity:${down}`, 0.3))
+        if (motion) animate(id, pulses(presses[code], (down) => `transform:${down ? `translateY(${n(down * 2.5)}px)` : 'none'}`, 0.045))
       }
-      caps.push(`<g transform="translate(${n(left + 1.5)} ${y + 1.5})"><g${presses[code] ? ` id="${id}" class="key"` : ''}><use href="#cap-${size}"/><use href="#skirt-${size}" fill="url(#b${phase(left + (units * U) / 2)})"/>${presses[code] ? `<use id="${id}-rim" class="glow" href="#skirt-${size}" fill="url(#b)"/>` : ''}${legend(t, code, stock, units, label)}</g></g>`)
+      const [across, down, turn, worn] = WORN[code] ?? []
+      const polish = worn ? `<use href="#glint${code === 'Space' ? '-thumb' : ''}" transform="translate(${across} ${down}) rotate(${turn})" opacity="${worn}"/>` : ''
+      caps.push(`<g transform="translate(${n(left + 1.5)} ${y + 1.5})"><g${presses[code] ? ` id="${id}" class="key"` : ''}><use href="#cap-${size}"/><use href="#skirt-${size}" fill="url(#b${middle})"/>${polish}${lifts.join('')}${legend(t, code, stock, units, label)}</g></g>`)
     }
   })
   return { pools: pools.map((uses, i) => `<g fill="url(#p${i})">${uses.join('')}</g>`).join('\n'), glows: glows.join('\n'), caps: caps.join('\n') }
@@ -212,8 +223,6 @@ const title = `A silver Halo65 keyboard typing: ${LINES.map(({ script }) => writ
 
 const stops = (list) => list.map(([at, solid, color]) => `<stop offset="${at}"${color ? ` stop-color="${color}"` : ''}${solid < 1 ? ` stop-opacity="${solid}"` : ''}/>`).join('')
 const SPILL = [[0.58, 1], [0.72, 0.62], [0.86, 0.15], [1, 0]]
-const STRIKE = [[0.46, 1, '#fdf8ee'], [0.58, 0.95, '#fdbc78'], [0.72, 0.7, '#fb9a49'], [0.87, 0.25, '#e66c35'], [1, 0, '#e66c35']]
-const bounce = (id, from) => `<radialGradient id="${id}" href="#${from}" cy=".9" r=".62"/>`
 
 const draw = (t, motion) => {
   const { pools, glows, caps } = board(t, motion)
@@ -242,10 +251,11 @@ CSS
 <defs>
 <linearGradient id="case" x2=".25" y2="1"><stop stop-color="${t.case[0]}"/><stop offset=".45" stop-color="${t.case[1]}"/><stop offset="1" stop-color="${t.case[2]}"/></linearGradient>
 <linearGradient id="bevel" x2="0" y2="1"><stop stop-color="${t.bevel}"/><stop offset=".5" stop-color="${t.bevel}" stop-opacity=".25"/><stop offset="1" stop-color="${t.bevelLow}"/></linearGradient>
-${DRIFT.map((_, i) => `<radialGradient id="p${i}" class="led p${i}">${stops(SPILL)}</radialGradient>${bounce(`b${i}`, `p${i}`)}`).join('\n')}
-<radialGradient id="struck">${stops(STRIKE)}</radialGradient><radialGradient id="flare" color="${t.flare}">${stops(SPILL)}</radialGradient>${bounce('b', 'flare')}
+${DRIFT.map((_, i) => `<radialGradient id="p${i}" class="led p${i}">${stops(SPILL)}</radialGradient><radialGradient id="b${i}" href="#p${i}" cy=".9" r=".62"/><radialGradient id="w${i}" href="#p${i}" cy="1.1" r="1.6"/>`).join('\n')}
+${[['sheen', '#fff', t.sheen], ['dusk', MIDNIGHT, t.dusk]].map(([id, color, k]) => `<radialGradient id="${id}" fx=".28" fy=".44">${stops([[0, k, color], [0.3, k * 0.7, color], [0.62, k * 0.25, color], [1, 0, color]])}</radialGradient>`).join('')}
+${[['glint', 14, 7], ['glint-thumb', 40, 6.5]].map(([id, rx, ry]) => `<g id="${id}"><ellipse cx="2" cy="5" rx="${rx}" ry="${ry + 2}" fill="url(#dusk)"/><ellipse rx="${rx}" ry="${ry}" fill="url(#sheen)"/></g>`).join('')}
 ${spots.map(([cx, cy], i) => `<radialGradient id="s${i}" color="${t.spot}" gradientUnits="userSpaceOnUse" cx="${n(cx)}" cy="${n(cy)}" r="330">${stops([[0, 1], [0.5, 0.6], [1, 0]])}</radialGradient>`).join('')}
-<rect id="pool" x="-38" y="-38" width="76" height="76"/><rect id="strike" x="-50" y="-50" width="100" height="100" fill="url(#struck)"/><rect id="ring" x="${x - 1.5}" y="${y - 1.5}" width="${w + 3}" height="${h + 3}" rx="${r + 1.5}"/>
+<rect id="pool" x="-38" y="-38" width="76" height="76"/><rect id="strike" x="-50" y="-50" width="100" height="100"/><rect id="ring" x="${x - 1.5}" y="${y - 1.5}" width="${w + 3}" height="${h + 3}" rx="${r + 1.5}"/>
 <linearGradient id="face"><stop stop-color="${t.face[0]}"/><stop offset=".5" stop-color="${t.face[1]}"/><stop offset="1" stop-color="${t.face[2]}"/></linearGradient>
 <linearGradient id="wall" x2="0" y2="1"><stop stop-color="${t.wall.top}"/><stop offset="1" stop-color="${t.wall.side}"/></linearGradient>
 <linearGradient id="front" x2="0" y2="1"><stop stop-color="${t.wall.side}"/><stop offset="1" stop-color="${t.wall.low}"/></linearGradient>
